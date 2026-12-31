@@ -1,17 +1,12 @@
-# Development Dockerfile for NestJS
 FROM node:20-alpine
 
 WORKDIR /app
 
-# Install dependencies
 COPY package.json yarn.lock ./
-RUN yarn install --frozen-lockfile
+RUN yarn install --frozen-lockfile && yarn cache clean
 
-# Copy source code
 COPY . .
 
-# Expose port
-EXPOSE 3000
+EXPOSE 3001
 
-# Start development server
 CMD ["yarn", "start:dev"]
