@@ -1,14 +1,23 @@
-name: CI/CD Backend
+name: Backend
 
 on:
   push:
     branches: [main, staging]
     paths:
       - 'backend/**'
+      - '.github/workflows/backend.yml'
   pull_request:
     branches: [main, staging]
     paths:
       - 'backend/**'
+      - '.github/workflows/backend.yml'
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: backend
 
 jobs:
   test:
@@ -16,11 +25,9 @@ jobs:
 
     services:
       postgres:
-        image: postgres:14
+        image: postgres:15-alpine
         env:
           POSTGRES_PASSWORD: postgres
-          POSTGRES_USER: postgres
-          POSTGRES_DB: postgres
         options: >-
           --health-cmd pg_isready
           --health-interval 10s
@@ -29,69 +36,55 @@ jobs:
         ports:
           - 5432:5432
 
-    strategy:
-      matrix:
-        node-version: ['20.x']
-
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Use Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: ${{ matrix.node-version }}
-          cache: 'yarn'
-          cache-dependency-path: 'backend/yarn.lock'
+          node-version: 20
+          cache: yarn
+          cache-dependency-path: backend/yarn.lock
 
-      - name: Install dependencies
-        working-directory: ./backend
-        run: yarn install --frozen-lockfile
+      - run: yarn install --frozen-lockfile
 
-      - name: Build project
-        working-directory: ./backend
-        run: yarn build
+      - name: Lint
+        run: yarn eslint "{src,test}/**/*.ts"
 
-      - name: Run unit tests
-        working-directory: ./backend
+      - name: Type check
+        run: yarn tsc --noEmit
+
+      - name: Unit tests
         run: yarn test
 
-      - name: Run e2e tests
-        working-directory: ./backend
+      - name: End-to-end tests
         run: yarn test:e2e
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
-          NODE_ENV: test
-          JWT_SECRET: test-secret-key-for-ci
-          SUPABASE_URL: https://test-supabase-url.com
-          SUPABASE_KEY: test-key-does-not-matter
+          JWT_SECRET: test-secret
+          JWT_EXPIRES_IN: 1h
+          GEMINI_API_KEY: not-configured
 
-  deploy:
+      - name: Build
+        run: yarn build
+
+  migrate:
     needs: test
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main'
 
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Use Node.js 20.x
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: '20.x'
-          cache: 'yarn'
-          cache-dependency-path: 'backend/yarn.lock'
+          node-version: 20
+          cache: yarn
+          cache-dependency-path: backend/yarn.lock
 
-      - name: Install dependencies
-        working-directory: ./backend
-        run: yarn install --frozen-lockfile
+      - run: yarn install --frozen-lockfile
 
       - name: Run database migrations
-        working-directory: ./backend
         run: yarn migration:run
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           NODE_ENV: production
-
-      - name: Deploy to Vercel
-        run: echo "Auto-deploy via Vercel GitHub integration"

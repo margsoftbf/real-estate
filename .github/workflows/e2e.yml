@@ -1,0 +1,71 @@
+name: Browser test
+
+on:
+  pull_request:
+    branches: [main, staging]
+    paths:
+      - "backend/**"
+      - "frontend/**"
+      - ".github/workflows/e2e.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+      JWT_SECRET: test-secret
+      JWT_EXPIRES_IN: 1h
+      GEMINI_API_KEY: not-configured
+      NEXT_PUBLIC_API_URL: http://localhost:3001
+      NEXTAUTH_URL: http://localhost:3000
+      NEXTAUTH_SECRET: test-secret
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: yarn
+          cache-dependency-path: "*/yarn.lock"
+
+      - name: Build the backend
+        working-directory: backend
+        run: yarn install --frozen-lockfile && yarn build
+
+      - name: Build the frontend
+        working-directory: frontend
+        run: yarn install --frozen-lockfile && yarn build
+
+      - name: Install the browser
+        working-directory: frontend
+        run: yarn playwright install --with-deps chromium
+
+      - name: Start the application
+        run: |
+          (cd backend && node dist/local.js) &
+          (cd frontend && yarn start) &
+          curl --retry 30 --retry-delay 1 --retry-all-errors --fail --silent --output /dev/null http://localhost:3001/health
+          curl --retry 30 --retry-delay 1 --retry-all-errors --fail --silent --output /dev/null http://localhost:3000
+
+      - name: Test
+        working-directory: frontend
+        run: yarn test:e2e
