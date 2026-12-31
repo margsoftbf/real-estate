@@ -15,8 +15,10 @@ const submitEmptyForm = (buttonName: string) =>
   fireEvent.click(screen.getByRole('button', { name: buttonName }));
 
 const expectFieldError = async (label: string | RegExp, message: string) => {
-  await waitFor(() => expect(screen.getByLabelText(label)).toBeInvalid());
-  expect(screen.getByLabelText(label)).toHaveAccessibleDescription(message);
+  await waitFor(() =>
+    expect(screen.getByLabelText(label)).toHaveAccessibleDescription(message)
+  );
+  expect(screen.getByLabelText(label)).toBeInvalid();
 };
 
 describe('errors of the sign-in forms', () => {
