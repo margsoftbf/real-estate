@@ -8,4 +8,8 @@ export const loginSchema = z.object({
   password: z.string().min(1, 'Password is required'),
 });
 
+export const forgotPasswordSchema = loginSchema.pick({ email: true });
+
 export type LoginFormData = z.infer<typeof loginSchema>;
+
+export type ForgotPasswordFormData = z.infer<typeof forgotPasswordSchema>;

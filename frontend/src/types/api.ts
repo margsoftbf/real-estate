@@ -19,6 +19,20 @@ export interface RegisterRequest {
   marketingConsent?: boolean;
 }
 
+export interface ForgotPasswordRequest {
+  email: string;
+}
+
+export interface ChangePasswordRequest {
+  currentPassword: string;
+  password: string;
+}
+
+export interface ResetPasswordRequest {
+  token: string;
+  password: string;
+}
+
 export interface ApiError {
   code: number;
   message: string;

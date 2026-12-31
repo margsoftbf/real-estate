@@ -5,7 +5,7 @@ describe('loginValidation', () => {
   it('validates correct email and password', () => {
     const validData = {
       email: 'test@example.com',
-      password: 'password123'
+      password: 'password123',
     };
 
     const result = loginSchema.safeParse(validData);
@@ -15,12 +15,12 @@ describe('loginValidation', () => {
   it('rejects invalid email format', () => {
     const invalidData = {
       email: 'invalid-email',
-      password: 'password123'
+      password: 'password123',
     };
 
     const result = loginSchema.safeParse(invalidData);
     expect(result.success).toBe(false);
-    
+
     if (!result.success) {
       expect(result.error.issues[0].path).toEqual(['email']);
       expect(result.error.issues[0].message).toContain('valid email');
@@ -30,12 +30,12 @@ describe('loginValidation', () => {
   it('rejects empty email', () => {
     const invalidData = {
       email: '',
-      password: 'password123'
+      password: 'password123',
     };
 
     const result = loginSchema.safeParse(invalidData);
     expect(result.success).toBe(false);
-    
+
     if (!result.success) {
       expect(result.error.issues[0].path).toEqual(['email']);
     }
@@ -44,12 +44,12 @@ describe('loginValidation', () => {
   it('rejects empty password', () => {
     const invalidData = {
       email: 'test@example.com',
-      password: ''
+      password: '',
     };
 
     const result = loginSchema.safeParse(invalidData);
     expect(result.success).toBe(false);
-    
+
     if (!result.success) {
       expect(result.error.issues[0].path).toEqual(['password']);
     }
@@ -58,7 +58,7 @@ describe('loginValidation', () => {
   it('accepts any non-empty password', () => {
     const validData = {
       email: 'test@example.com',
-      password: '123'
+      password: '123',
     };
 
     const result = loginSchema.safeParse(validData);
@@ -70,7 +70,7 @@ describe('loginValidation', () => {
 
     const result = loginSchema.safeParse(invalidData);
     expect(result.success).toBe(false);
-    
+
     if (!result.success) {
       expect(result.error.issues).toHaveLength(2);
     }
@@ -80,13 +80,13 @@ describe('loginValidation', () => {
     const validEmails = [
       'user+tag@example.com',
       'user.name@example.co.uk',
-      'user123@example-site.com'
+      'user123@example-site.com',
     ];
 
-    validEmails.forEach(email => {
+    validEmails.forEach((email) => {
       const result = loginSchema.safeParse({
         email,
-        password: 'validpassword'
+        password: 'validpassword',
       });
       expect(result.success).toBe(true);
     });

@@ -18,7 +18,7 @@ describe('cn (className utility)', () => {
   });
 
   it('merges Tailwind classes correctly', () => {
-    const result = cn('px-2 py-1', 'px-4'); // px-4 should override px-2
+    const result = cn('px-2 py-1', 'px-4');
     expect(result).toBe('py-1 px-4');
   });
 
@@ -34,15 +34,25 @@ describe('cn (className utility)', () => {
 
   it('handles duplicate classes', () => {
     const result = cn('class1', 'class2', 'class1');
-    expect(result).toBe('class1 class2 class1'); // clsx behavior
+    expect(result).toBe('class1 class2 class1');
   });
 
   it('handles object with boolean values', () => {
     const result = cn({
-      'base': true,
-      'conditional': false,
-      'active': true
+      base: true,
+      conditional: false,
+      active: true,
     });
     expect(result).toBe('base active');
+  });
+
+  it('keeps the text color next to a typography class', () => {
+    expect(cn('text-white', 'text-body-md-bold')).toBe(
+      'text-white text-body-md-bold'
+    );
+  });
+
+  it('replaces an earlier typography class', () => {
+    expect(cn('text-white text-body-md', 'text-h3')).toBe('text-white text-h3');
   });
 });

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { formatDate } from './formatDate';
+import { formatDate, formatShortDate } from './formatDate';
 
 describe('formatDate', () => {
   it('should return "Never" when date is null', () => {
@@ -23,5 +23,11 @@ describe('formatDate', () => {
     expect(result).toContain('December');
     expect(result).toContain('25');
     expect(result).toContain('2023');
+  });
+});
+
+describe('formatShortDate', () => {
+  it('does not depend on the time zone of the reader', () => {
+    expect(formatShortDate('2026-01-31T23:30:00.000Z')).toBe('1/31/2026');
   });
 });
