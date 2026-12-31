@@ -1,4 +1,5 @@
 import {
+  ArrayMaxSize,
   IsArray,
   IsBoolean,
   IsEnum,
@@ -6,106 +7,84 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  IsUrl,
+  Max,
   MaxLength,
   Min,
 } from 'class-validator';
-import { ApiProperty } from '@nestjs/swagger';
-import { PropertyFeatures, PropertyType } from '../../entities/property.entity';
+import { OptionalNotNull } from '../../../../utils/optional-not-null.decorator';
+import {
+  MAX_PRICE,
+  PropertyFeatures,
+  PropertyType,
+} from '../../entities/property.entity';
+import { IsPropertyFeatures } from '../../is-property-features.decorator';
 
 export class PropertiesLandlordCreateDto {
-  @ApiProperty({
-    description: 'Property slug',
-    maxLength: 500,
-    required: false,
-  })
-  @IsOptional()
-  @IsString()
-  @MaxLength(500)
-  slug?: string;
-
-  @ApiProperty({ description: 'Property type', enum: PropertyType })
   @IsEnum(PropertyType)
   type: PropertyType;
 
-  @ApiProperty({ description: 'Price', minimum: 0 })
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
+  @Max(MAX_PRICE)
   price: number;
 
-  @ApiProperty({ description: 'City', maxLength: 100 })
   @IsString()
   @IsNotEmpty()
   @MaxLength(100)
   city: string;
 
-  @ApiProperty({ description: 'Country', maxLength: 100 })
   @IsString()
   @IsNotEmpty()
   @MaxLength(100)
   country: string;
 
-  @ApiProperty({ description: 'Latitude coordinate', required: false })
   @IsOptional()
   @IsNumber()
+  @Min(-90)
+  @Max(90)
   latitude?: number;
 
-  @ApiProperty({ description: 'Longitude coordinate', required: false })
   @IsOptional()
   @IsNumber()
+  @Min(-180)
+  @Max(180)
   longitude?: number;
 
-  @ApiProperty({
-    description: 'Property title',
-    required: false,
-    maxLength: 200,
-  })
   @IsOptional()
   @IsString()
   @MaxLength(200)
   title?: string;
 
-  @ApiProperty({
-    description: 'Property photos',
-    required: false,
-    type: [String],
-  })
-  @IsOptional()
+  @OptionalNotNull()
   @IsArray()
-  @IsString({ each: true })
+  @ArrayMaxSize(30)
+  @IsUrl(
+    {
+      protocols: ['http', 'https'],
+      require_protocol: true,
+      require_tld: false,
+    },
+    { each: true },
+  )
   photos?: string[];
 
-  @ApiProperty({ description: 'Property description', required: false })
   @IsOptional()
   @IsString()
   description?: string;
 
-  @ApiProperty({ description: 'Property features', required: false })
   @IsOptional()
+  @IsPropertyFeatures()
   features?: PropertyFeatures;
 
-  @ApiProperty({
-    description: 'Is property popular',
-    required: false,
-    default: false,
-  })
-  @IsOptional()
+  @OptionalNotNull()
   @IsBoolean()
   isPopular?: boolean;
 
-  @ApiProperty({
-    description: 'Is property active',
-    required: false,
-    default: true,
-  })
-  @IsOptional()
+  @OptionalNotNull()
   @IsBoolean()
   isActive?: boolean;
 
-  @ApiProperty({
-    description: 'Reason for price change',
-    required: false,
-    maxLength: 200,
-  })
   @IsOptional()
   @IsString()
   @MaxLength(200)

@@ -1,11 +1,18 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { INestApplication } from '@nestjs/common';
+import {
+  ExecutionContext,
+  INestApplication,
+  ValidationPipe,
+} from '@nestjs/common';
+import { validationConfig } from '../../../config/validation.config';
 import * as request from 'supertest';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Property, PropertyType } from '../entities/property.entity';
 import { User } from '../../users/entities/user.entity';
 import { PropertyLandlordController } from './property.landlord.controller';
+import { PropertyInterestLandlordService } from './property-interest.landlord.service';
+import { PropertyHistoryService } from '../history/property-history.service';
 import { PropertyLandlordService } from './property.landlord.service';
 import { JwtAuthGuard } from '../../auth/jwt';
 import {
@@ -16,9 +23,6 @@ import {
 jest.mock('nestjs-paginate', () => ({
   ...jest.requireActual('nestjs-paginate'),
   paginate: jest.fn(),
-  Paginate:
-    () => (target: any, propertyKey: string, descriptor: PropertyDescriptor) =>
-      descriptor,
 }));
 
 import { paginate } from 'nestjs-paginate';
@@ -50,6 +54,11 @@ describe('PropertyLandlordController (e2e)', () => {
       }),
     };
 
+    const manager = {
+      getRepository: () => mockPropertyRepository,
+      transaction: (run: (transaction: object) => unknown) => run(manager),
+    };
+
     const mockUserRepository = {
       findOne: jest.fn(),
     };
@@ -60,17 +69,32 @@ describe('PropertyLandlordController (e2e)', () => {
         PropertyLandlordService,
         {
           provide: getRepositoryToken(Property),
-          useValue: mockPropertyRepository,
+          useValue: { ...mockPropertyRepository, manager },
         },
         {
           provide: getRepositoryToken(User),
           useValue: mockUserRepository,
         },
+        {
+          provide: PropertyHistoryService,
+          useValue: { record: jest.fn(), recordUpdate: jest.fn() },
+        },
+        {
+          provide: PropertyInterestLandlordService,
+          useValue: {
+            findFor: () =>
+              Promise.resolve(() => ({
+                saved: 0,
+                inquiries: 0,
+                applications: 0,
+              })),
+          },
+        },
       ],
     })
       .overrideGuard(JwtAuthGuard)
       .useValue({
-        canActivate: (context) => {
+        canActivate: (context: ExecutionContext) => {
           const request = context.switchToHttp().getRequest();
           request.user = mockLandlord;
           return true;
@@ -79,17 +103,15 @@ describe('PropertyLandlordController (e2e)', () => {
       .compile();
 
     app = module.createNestApplication();
-    await app.init();
+    app.useGlobalPipes(new ValidationPipe(validationConfig));
+    await app.listen(0, '127.0.0.1');
 
     propertyRepository = module.get(getRepositoryToken(Property));
     userRepository = module.get(getRepositoryToken(User));
   });
 
-  afterEach(() => {
+  afterEach(async () => {
     jest.clearAllMocks();
-  });
-
-  afterAll(async () => {
     await app.close();
   });
 
@@ -127,7 +149,7 @@ describe('PropertyLandlordController (e2e)', () => {
       expect(response.body.price).toBe(mockProperty.price);
     });
 
-    it('should handle invalid data creation', async () => {
+    it('should reject invalid data', async () => {
       userRepository.findOne.mockResolvedValue(mockLandlord);
       propertyRepository.create.mockReturnValue(mockProperty);
       propertyRepository.save.mockResolvedValue(mockProperty);
@@ -136,11 +158,12 @@ describe('PropertyLandlordController (e2e)', () => {
         price: -100,
       };
 
-      const response = await request(app.getHttpServer())
+      await request(app.getHttpServer())
         .post('/landlord/properties')
-        .send(invalidDto);
+        .send(invalidDto)
+        .expect(400);
 
-      expect([201, 400, 404]).toContain(response.status);
+      expect(propertyRepository.save).not.toHaveBeenCalled();
     });
 
     it('should return 404 when landlord not found', async () => {
@@ -242,7 +265,6 @@ describe('PropertyLandlordController (e2e)', () => {
 
       propertyRepository.findOne
         .mockResolvedValueOnce(mockProperty)
-        .mockResolvedValueOnce(mockProperty)
         .mockResolvedValueOnce(updatedProperty);
 
       propertyRepository.save.mockResolvedValue(updatedProperty);
@@ -265,25 +287,13 @@ describe('PropertyLandlordController (e2e)', () => {
         .expect(404);
     });
 
-    it('should handle update with invalid data', async () => {
-      const updatedProperty = { ...mockProperty, price: -1000 };
-
-      propertyRepository.findOne
-        .mockResolvedValueOnce(mockProperty)
-        .mockResolvedValueOnce(mockProperty)
-        .mockResolvedValueOnce(updatedProperty);
-      propertyRepository.save.mockResolvedValue(updatedProperty);
-
-      const invalidDto = {
-        price: -1000,
-        type: 'INVALID_TYPE',
-      };
-
-      const response = await request(app.getHttpServer())
+    it('should reject an update with invalid data', async () => {
+      await request(app.getHttpServer())
         .patch(`/landlord/properties/${mockProperty.id}`)
-        .send(invalidDto);
+        .send({ price: -1000, type: 'INVALID_TYPE' })
+        .expect(400);
 
-      expect([200, 400, 404]).toContain(response.status);
+      expect(propertyRepository.save).not.toHaveBeenCalled();
     });
   });
 
@@ -294,7 +304,7 @@ describe('PropertyLandlordController (e2e)', () => {
 
       await request(app.getHttpServer())
         .delete(`/landlord/properties/${mockProperty.id}`)
-        .expect(200);
+        .expect(204);
 
       expect(propertyRepository.softRemove).toHaveBeenCalled();
     });

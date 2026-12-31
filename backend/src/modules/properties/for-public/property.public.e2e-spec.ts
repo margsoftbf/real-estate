@@ -11,7 +11,6 @@ import {
   createMockProperty,
 } from '../../../../test/test-helpers';
 
-// Mock paginate function
 jest.mock('nestjs-paginate', () => ({
   ...jest.requireActual('nestjs-paginate'),
   paginate: jest.fn(),
@@ -61,16 +60,13 @@ describe('PropertyPublicController (e2e)', () => {
     }).compile();
 
     app = module.createNestApplication();
-    await app.init();
+    await app.listen(0, '127.0.0.1');
 
     propertyRepository = module.get(getRepositoryToken(Property));
   });
 
-  afterEach(() => {
+  afterEach(async () => {
     jest.clearAllMocks();
-  });
-
-  afterAll(async () => {
     await app.close();
   });
 
@@ -106,11 +102,9 @@ describe('PropertyPublicController (e2e)', () => {
           title: mockProperty.title,
           price: mockProperty.price,
           city: mockProperty.city,
-          owner: expect.objectContaining({
-            email: mockLandlord.email,
-          }),
         }),
       );
+      expect(response.body.data[0]).not.toHaveProperty('owner');
       expect(response.body.meta.totalItems).toBe(2);
     });
 
@@ -153,7 +147,11 @@ describe('PropertyPublicController (e2e)', () => {
         .get('/properties?filter.type=rent&filter.city=Warsaw')
         .expect(200);
 
-      expect(paginate).toHaveBeenCalled();
+      expect(paginate).toHaveBeenCalledWith(
+        expect.objectContaining({ filter: { type: 'rent', city: 'Warsaw' } }),
+        expect.anything(),
+        expect.anything(),
+      );
     });
 
     it('should handle pagination parameters', async () => {
@@ -169,7 +167,11 @@ describe('PropertyPublicController (e2e)', () => {
         .get('/properties?page=2&limit=5')
         .expect(200);
 
-      expect(paginate).toHaveBeenCalled();
+      expect(paginate).toHaveBeenCalledWith(
+        expect.objectContaining({ page: 2, limit: 5 }),
+        expect.anything(),
+        expect.anything(),
+      );
     });
 
     it('should handle sorting parameters', async () => {
@@ -190,7 +192,11 @@ describe('PropertyPublicController (e2e)', () => {
         .get('/properties?sortBy=price:ASC')
         .expect(200);
 
-      expect(paginate).toHaveBeenCalled();
+      expect(paginate).toHaveBeenCalledWith(
+        expect.objectContaining({ sortBy: [['price', 'ASC']] }),
+        expect.anything(),
+        expect.anything(),
+      );
     });
   });
 
@@ -224,29 +230,25 @@ describe('PropertyPublicController (e2e)', () => {
       });
     });
 
-    it('should return null when property not found', async () => {
+    it('should return 404 when property not found', async () => {
       propertyRepository.findOne.mockResolvedValue(null);
 
-      const response = await request(app.getHttpServer())
+      await request(app.getHttpServer())
         .get('/properties/non-existent-slug')
-        .expect(200);
-
-      expect(response.body).toEqual({});
+        .expect(404);
     });
 
-    it('should return null when property is inactive', async () => {
+    it('should return 404 when property is inactive', async () => {
       const inactiveProperty = createMockProperty({
         owner: mockLandlord,
         isActive: false,
       });
 
-      propertyRepository.findOne.mockResolvedValue(null); // Service filters inactive
+      propertyRepository.findOne.mockResolvedValue(null);
 
-      const response = await request(app.getHttpServer())
+      await request(app.getHttpServer())
         .get(`/properties/${inactiveProperty.slug}`)
-        .expect(200);
-
-      expect(response.body).toEqual({});
+        .expect(404);
       expect(propertyRepository.findOne).toHaveBeenCalledWith({
         where: { slug: inactiveProperty.slug, isActive: true },
         relations: ['owner'],

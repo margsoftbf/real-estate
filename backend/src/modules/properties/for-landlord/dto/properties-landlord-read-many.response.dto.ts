@@ -1,5 +1,10 @@
-import { PropertyFeatures, PropertyType } from '../../entities/property.entity';
-import { BasePaginatedResponse } from '../../../../shared/types/base.dto';
+import {
+  PropertyAvailabilityStatus,
+  PropertyFeatures,
+  PropertyType,
+} from '../../entities/property.entity';
+import { PropertyInterestDto } from './property-interest.response.dto';
+import { PaginatedResponse } from '../../../../shared/types/base.dto';
 
 export class PropertyLandlordReadManyDto {
   slug: string;
@@ -12,8 +17,13 @@ export class PropertyLandlordReadManyDto {
   features: PropertyFeatures | null;
   isPopular: boolean;
   isActive: boolean;
+  availabilityStatus: PropertyAvailabilityStatus;
+  blockReason: string | null;
+  interest: PropertyInterestDto;
   createdAt: Date;
   updatedAt: Date;
 }
 
-export class PropertyLandlordReadManyResponseDto extends BasePaginatedResponse<PropertyLandlordReadManyDto> {}
+export class PropertyLandlordReadManyResponseDto extends PaginatedResponse {
+  data: PropertyLandlordReadManyDto[];
+}

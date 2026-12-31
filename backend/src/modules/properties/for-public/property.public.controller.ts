@@ -1,23 +1,29 @@
-import { Controller, Get, Param, Query } from '@nestjs/common';
-import { PropertyPublicService } from './property.public.service';
-import { PaginateQuery } from 'nestjs-paginate';
+import { Controller, Get, Param } from '@nestjs/common';
+import { ApiPaginationQuery, Paginate, PaginateQuery } from 'nestjs-paginate';
+import {
+  findAllPropertiesPublicConfig,
+  PropertyPublicService,
+} from './property.public.service';
 
 @Controller('properties')
 export class PropertyPublicController {
   constructor(private readonly propertyPublicService: PropertyPublicService) {}
 
   @Get()
-  findAll(@Query() query: PaginateQuery) {
+  @ApiPaginationQuery(findAllPropertiesPublicConfig)
+  findAll(@Paginate() query: PaginateQuery) {
     return this.propertyPublicService.findAll(query);
   }
 
   @Get('rent')
-  findRentProperties(@Query() query: PaginateQuery) {
+  @ApiPaginationQuery(findAllPropertiesPublicConfig)
+  findRentProperties(@Paginate() query: PaginateQuery) {
     return this.propertyPublicService.findRentProperties(query);
   }
 
   @Get('buy')
-  findBuyProperties(@Query() query: PaginateQuery) {
+  @ApiPaginationQuery(findAllPropertiesPublicConfig)
+  findBuyProperties(@Paginate() query: PaginateQuery) {
     return this.propertyPublicService.findSellProperties(query);
   }
 
