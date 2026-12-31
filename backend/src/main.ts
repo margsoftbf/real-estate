@@ -1,25 +1,39 @@
 import { NestFactory } from '@nestjs/core';
+import { Request, Response } from 'express';
 import { AppModule } from './app.module';
-import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { INestApplication, Logger } from '@nestjs/common';
+import { NestExpressApplication } from '@nestjs/platform-express';
+import { configureApp } from './config/configure-app';
 import { corsConfig } from './config/cors.config';
+import { createLogger } from './config/logger.config';
 
-let app: INestApplication;
+const logger = new Logger('Bootstrap');
 
-async function bootstrap(): Promise<INestApplication> {
-  if (!app) {
-    app = await NestFactory.create(AppModule, {
-      logger: ['error', 'warn', 'log'],
-    });
+let startedApp: Promise<INestApplication> | undefined;
 
-    app.enableCors(corsConfig);
-    app.useGlobalPipes(new ValidationPipe());
-    await app.init();
-  }
-  return app;
-}
+const start = async (): Promise<INestApplication> => {
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    logger: createLogger(),
+  });
+
+  configureApp(app, corsConfig);
+  // Vercel is the only proxy, without this every request has its address.
+  app.set('trust proxy', 1);
+
+  return app.init();
+};
+
+const bootstrap = (): Promise<INestApplication> => {
+  startedApp ??= start().catch((error: unknown) => {
+    startedApp = undefined;
+    throw error;
+  });
+
+  return startedApp;
+};
 
 // eslint-disable-next-line unicorn/no-anonymous-default-export
-export default async (req, res) => {
+export default async (req: Request, res: Response) => {
   try {
     if (req.method === 'OPTIONS') {
       res.status(200).end();
@@ -31,9 +45,7 @@ export default async (req, res) => {
 
     return expressApp(req, res);
   } catch (error) {
-    console.error('Error in serverless function:', error);
-    res
-      .status(500)
-      .json({ message: 'Internal server error', error: error.message });
+    logger.error('Error in serverless function', error);
+    res.status(500).json({ message: 'Internal server error' });
   }
 };

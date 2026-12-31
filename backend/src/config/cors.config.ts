@@ -7,12 +7,12 @@ export const allowedOrigins = [
 
 export const isOriginAllowed = (origin?: string): boolean => {
   if (!origin) return true;
+  if (allowedOrigins.includes(origin)) return true;
+  if (!URL.canParse(origin)) return false;
 
-  return (
-    allowedOrigins.includes(origin) ||
-    origin.includes('vercel.app') ||
-    origin.includes('localhost')
-  );
+  const { hostname } = new URL(origin);
+
+  return hostname === 'localhost' || hostname.endsWith('.vercel.app');
 };
 
 export const corsConfig: CorsOptions = {
