@@ -1,239 +1,66 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import {
-  BadRequestException,
-  ConflictException,
-  INestApplication,
-  NotFoundException,
-} from '@nestjs/common';
+import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import { ThrottlerModule } from '@nestjs/throttler';
 import * as request from 'supertest';
+import { App } from 'supertest/types';
+import { throttlerConfig } from '../../../config/throttler.config';
+import { validationConfig } from '../../../config/validation.config';
 import { ApplicationStatus } from '../entities/application.entity';
 import { ApplicationsPublicController } from './applications.public.controller';
 import { ApplicationsPublicService } from './applications.public.service';
-import {
-  createLandlordUser,
-  createMockApplication,
-  createMockProperty,
-} from '../../../../test/test-helpers';
 
-describe('ApplicationsPublicController (e2e)', () => {
-  let app: INestApplication;
-  let applicationsPublicService: jest.Mocked<ApplicationsPublicService>;
+describe('POST /applications (e2e)', () => {
+  const create = jest.fn();
+  const application = {
+    propertySlug: 'sunny-loft',
+    applicantName: 'Jane Smith',
+    applicantEmail: 'jane@example.com',
+  };
+  let app: INestApplication<App>;
 
-  const mockProperty = createMockProperty({
-    slug: 'test-property-slug',
-    owner: createLandlordUser(),
-  });
+  const send = (body: object) =>
+    request(app.getHttpServer()).post('/applications').send(body);
 
-  beforeEach(async () => {
-    const module: TestingModule = await Test.createTestingModule({
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [ThrottlerModule.forRoot(throttlerConfig)],
       controllers: [ApplicationsPublicController],
-      providers: [
-        {
-          provide: ApplicationsPublicService,
-          useValue: {
-            create: jest.fn(),
-          },
-        },
-      ],
+      providers: [{ provide: ApplicationsPublicService, useValue: { create } }],
     }).compile();
-
-    app = module.createNestApplication();
-    await app.init();
-
-    applicationsPublicService = module.get(ApplicationsPublicService);
+    app = moduleRef.createNestApplication();
+    app.useGlobalPipes(new ValidationPipe(validationConfig));
+    await app.listen(0, '127.0.0.1');
   });
 
-  afterEach(async () => {
-    await app.close();
+  beforeEach(() => create.mockReset());
+
+  afterAll(() => app.close());
+
+  it('passes a valid application on with a lowercase email', async () => {
+    const created = { slug: 'jane-loft', status: ApplicationStatus.PENDING };
+    create.mockResolvedValue(created);
+
+    const { body } = await send({
+      ...application,
+      applicantEmail: 'Jane@Example.com',
+      status: 'accepted',
+    }).expect(201);
+
+    expect(body).toEqual(created);
+    expect(create.mock.calls).toEqual([[application]]);
   });
 
-  describe('POST /applications', () => {
-    it('should create a new application successfully', async () => {
-      const createApplicationDto = {
-        propertySlug: 'test-property-slug',
-        applicantName: 'John Doe',
-        applicantEmail: 'john.doe@example.com',
-        applicantPhone: '+48123456789',
-        message: 'I am interested in this property',
-        proposedRent: 2400,
-        preferredMoveInDate: '2025-03-01',
-      };
+  it.each([
+    ['no property', { propertySlug: undefined }],
+    ['an empty name', { applicantName: '' }],
+    ['a name longer than the column', { applicantName: 'a'.repeat(101) }],
+    ['a malformed email', { applicantEmail: 'jane' }],
+    ['a negative rent', { proposedRent: -1 }],
+    ['a rent sent as text', { proposedRent: '900' }],
+    ['a malformed date', { preferredMoveInDate: 'tomorrow' }],
+  ])('rejects %s before it reaches the service', async (_, invalid) => {
+    await send({ ...application, ...invalid }).expect(400);
 
-      const mockCreatedApplication = createMockApplication({
-        applicantName: createApplicationDto.applicantName,
-        applicantEmail: createApplicationDto.applicantEmail,
-        applicantPhone: createApplicationDto.applicantPhone,
-        message: createApplicationDto.message,
-        proposedRent: createApplicationDto.proposedRent,
-        property: mockProperty,
-        applicant: null, // Public application has no authenticated user
-        status: ApplicationStatus.PENDING,
-      });
-
-      // Mock service create method
-      applicationsPublicService.create.mockResolvedValue(
-        mockCreatedApplication,
-      );
-
-      const response = await request(app.getHttpServer())
-        .post('/applications')
-        .send(createApplicationDto)
-        .expect(201);
-
-      expect(response.body).toHaveProperty(
-        'applicantName',
-        createApplicationDto.applicantName,
-      );
-      expect(response.body).toHaveProperty(
-        'applicantEmail',
-        createApplicationDto.applicantEmail,
-      );
-      expect(response.body).toHaveProperty('status', ApplicationStatus.PENDING);
-      expect(applicationsPublicService.create).toHaveBeenCalledWith(
-        createApplicationDto,
-      );
-    });
-
-    it('should create application with minimal required fields', async () => {
-      const createApplicationDto = {
-        propertySlug: 'test-property-slug',
-        applicantName: 'Jane Smith',
-        applicantEmail: 'jane.smith@example.com',
-      };
-
-      const mockCreatedApplication = createMockApplication({
-        applicantName: createApplicationDto.applicantName,
-        applicantEmail: createApplicationDto.applicantEmail,
-        applicantPhone: null,
-        message: null,
-        proposedRent: null,
-        preferredMoveInDate: null,
-        property: mockProperty,
-        applicant: null,
-        status: ApplicationStatus.PENDING,
-      });
-
-      applicationsPublicService.create.mockResolvedValue(
-        mockCreatedApplication,
-      );
-
-      const response = await request(app.getHttpServer())
-        .post('/applications')
-        .send(createApplicationDto)
-        .expect(201);
-
-      expect(response.body).toHaveProperty(
-        'applicantName',
-        createApplicationDto.applicantName,
-      );
-      expect(response.body).toHaveProperty(
-        'applicantEmail',
-        createApplicationDto.applicantEmail,
-      );
-      expect(response.body).toHaveProperty('applicantPhone', null);
-      expect(response.body).toHaveProperty('message', null);
-      expect(applicationsPublicService.create).toHaveBeenCalledWith(
-        createApplicationDto,
-      );
-    });
-
-    it('should return 404 for non-existent property', async () => {
-      const createApplicationDto = {
-        propertySlug: 'non-existent-property',
-        applicantName: 'John Doe',
-        applicantEmail: 'john.doe@example.com',
-      };
-
-      applicationsPublicService.create.mockRejectedValue(
-        new NotFoundException('Property not found'),
-      );
-
-      await request(app.getHttpServer())
-        .post('/applications')
-        .send(createApplicationDto)
-        .expect(404);
-    });
-
-    it('should validate required fields', async () => {
-      applicationsPublicService.create.mockRejectedValue(
-        new BadRequestException('Validation failed'),
-      );
-
-      await request(app.getHttpServer())
-        .post('/applications')
-        .send({})
-        .expect(400);
-    });
-
-    it('should validate email format', async () => {
-      const invalidApplicationDto = {
-        propertySlug: 'test-property-slug',
-        applicantName: 'John Doe',
-        applicantEmail: 'invalid-email',
-      };
-
-      applicationsPublicService.create.mockRejectedValue(
-        new BadRequestException('Invalid email format'),
-      );
-
-      await request(app.getHttpServer())
-        .post('/applications')
-        .send(invalidApplicationDto)
-        .expect(400);
-    });
-
-    it('should validate proposed rent format', async () => {
-      const invalidApplicationDto = {
-        propertySlug: 'test-property-slug',
-        applicantName: 'John Doe',
-        applicantEmail: 'john.doe@example.com',
-        proposedRent: 'not-a-number',
-      };
-
-      applicationsPublicService.create.mockRejectedValue(
-        new BadRequestException('Invalid rent format'),
-      );
-
-      await request(app.getHttpServer())
-        .post('/applications')
-        .send(invalidApplicationDto)
-        .expect(400);
-    });
-
-    it('should validate date format', async () => {
-      const invalidApplicationDto = {
-        propertySlug: 'test-property-slug',
-        applicantName: 'John Doe',
-        applicantEmail: 'john.doe@example.com',
-        preferredMoveInDate: 'invalid-date',
-      };
-
-      applicationsPublicService.create.mockRejectedValue(
-        new BadRequestException('Invalid date format'),
-      );
-
-      await request(app.getHttpServer())
-        .post('/applications')
-        .send(invalidApplicationDto)
-        .expect(400);
-    });
-
-    it('should handle duplicate applications gracefully', async () => {
-      const createApplicationDto = {
-        propertySlug: 'test-property-slug',
-        applicantName: 'John Doe',
-        applicantEmail: 'john.doe@example.com',
-      };
-
-      // Mock duplicate key error
-      applicationsPublicService.create.mockRejectedValue(
-        new ConflictException('Application already exists'),
-      );
-
-      await request(app.getHttpServer())
-        .post('/applications')
-        .send(createApplicationDto)
-        .expect(409);
-    });
+    expect(create).not.toHaveBeenCalled();
   });
 });

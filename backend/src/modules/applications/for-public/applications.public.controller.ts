@@ -1,4 +1,5 @@
 import { Body, Controller, Post } from '@nestjs/common';
+import { LimitRequests } from '../../../config/throttler.config';
 import { ApplicationsPublicService } from './applications.public.service';
 import { ApplicationsPublicCreateDto } from './dto/applications-public-create.dto';
 
@@ -9,6 +10,7 @@ export class ApplicationsPublicController {
   ) {}
 
   @Post()
+  @LimitRequests()
   create(@Body() createApplicationDto: ApplicationsPublicCreateDto) {
     return this.applicationsPublicService.create(createApplicationDto);
   }

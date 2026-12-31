@@ -25,18 +25,9 @@ export class ApplicationsLandlordReadOneDto {
     country: string;
     type: PropertyType;
     price: number;
+    isActive: boolean;
     photos: string[];
     description: string | null;
     features: PropertyFeatures | null;
   };
-
-  applicant: {
-    slug: string | null;
-    firstName: string | null;
-    lastName: string | null;
-    email: string;
-    phoneNumber: string | null;
-    city: string | null;
-    country: string | null;
-  } | null;
 }

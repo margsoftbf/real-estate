@@ -1,10 +1,22 @@
-import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
-import { ApplicationsTenantService } from './applications.tenant.service';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  applicationsTenantPaginateConfig,
+  ApplicationsTenantService,
+} from './applications.tenant.service';
 import { ApplicationsTenantCreateDto } from './dto/applications-tenant-create.dto';
+import { LimitRequests } from '../../../config/throttler.config';
 import { JwtAuthGuard } from '../../auth/jwt/jwt-auth.guard';
 import { AuthUser } from '../../auth/decorator/auth-user.decorator';
-import { PaginateQuery } from 'nestjs-paginate';
-import { Paginate } from 'nestjs-paginate';
+import { ApiPaginationQuery, Paginate, PaginateQuery } from 'nestjs-paginate';
 
 @Controller('tenant/applications')
 @UseGuards(JwtAuthGuard)
@@ -14,6 +26,7 @@ export class ApplicationsTenantController {
   ) {}
 
   @Post()
+  @LimitRequests()
   create(
     @Body() createApplicationDto: ApplicationsTenantCreateDto,
     @AuthUser('id') userId: string,
@@ -22,6 +35,7 @@ export class ApplicationsTenantController {
   }
 
   @Get()
+  @ApiPaginationQuery(applicationsTenantPaginateConfig)
   findMyApplications(
     @Paginate() query: PaginateQuery,
     @AuthUser('id') userId: string,
@@ -29,7 +43,14 @@ export class ApplicationsTenantController {
     return this.applicationsTenantService.findMyApplications(query, userId);
   }
 
+  @Post(':slug/withdraw')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  withdraw(@Param('slug') slug: string, @AuthUser('id') userId: string) {
+    return this.applicationsTenantService.withdraw(slug, userId);
+  }
+
   @Get('rentals')
+  @ApiPaginationQuery(applicationsTenantPaginateConfig)
   findMyRentals(
     @Paginate() query: PaginateQuery,
     @AuthUser('id') userId: string,

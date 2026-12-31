@@ -1,5 +1,6 @@
 import { ApplicationStatus } from '../../entities/application.entity';
-import { BasePaginatedResponse } from '../../../../shared/types/base.dto';
+import { PaginatedResponse } from '../../../../shared/types/base.dto';
+import { PropertyType } from '../../../properties/entities/property.entity';
 
 export class ApplicationsLandlordReadManyDto {
   slug: string;
@@ -18,15 +19,12 @@ export class ApplicationsLandlordReadManyDto {
     slug: string;
     title: string | null;
     city: string;
+    type: PropertyType;
     price: number;
+    isActive: boolean;
   };
-
-  applicant: {
-    slug: string | null;
-    firstName: string | null;
-    lastName: string | null;
-    email: string;
-  } | null;
 }
 
-export class ApplicationsLandlordReadManyResponseDto extends BasePaginatedResponse<ApplicationsLandlordReadManyDto> {}
+export class ApplicationsLandlordReadManyResponseDto extends PaginatedResponse {
+  data: ApplicationsLandlordReadManyDto[];
+}

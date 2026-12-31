@@ -1,5 +1,13 @@
-import { IsDateString, IsDecimal, IsOptional, IsString } from 'class-validator';
-import { Transform } from 'class-transformer';
+import {
+  IsDateString,
+  IsNumber,
+  IsOptional,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
+import { MAX_PRICE } from '../../../properties/entities/property.entity';
 
 export class ApplicationsTenantCreateDto {
   @IsString()
@@ -7,14 +15,16 @@ export class ApplicationsTenantCreateDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   message?: string;
 
   @IsOptional()
-  @Transform(({ value }) => Number.parseFloat(value))
-  @IsDecimal({ decimal_digits: '0,2' })
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(MAX_PRICE)
   proposedRent?: number;
 
   @IsOptional()
-  @IsDateString()
+  @IsDateString({ strict: true })
   preferredMoveInDate?: string;
 }

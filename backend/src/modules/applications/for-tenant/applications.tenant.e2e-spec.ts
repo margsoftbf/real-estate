@@ -1,3 +1,6 @@
+import { ThrottlerModule } from '@nestjs/throttler';
+import { throttlerConfig } from '../../../config/throttler.config';
+import { NextFunction, Request, Response } from 'express';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   BadRequestException,
@@ -30,6 +33,7 @@ describe('ApplicationsTenantController (e2e)', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
+      imports: [ThrottlerModule.forRoot(throttlerConfig)],
       controllers: [ApplicationsTenantController],
       providers: [
         {
@@ -46,7 +50,6 @@ describe('ApplicationsTenantController (e2e)', () => {
       .useValue({
         canActivate: jest.fn((context) => {
           const request = context.switchToHttp().getRequest();
-          // Return false for unauthenticated requests (no user header)
           return !!request.headers.user;
         }),
       })
@@ -55,16 +58,17 @@ describe('ApplicationsTenantController (e2e)', () => {
     app = module.createNestApplication();
 
     app.useGlobalPipes(new ValidationPipe());
+    app.use(
+      '/tenant/applications',
+      (req: Request, _res: Response, next: NextFunction) => {
+        if (req.headers.user) {
+          req.user = JSON.parse(req.headers.user as string);
+        }
+        next();
+      },
+    );
 
-    // Mock middleware to set user from header
-    app.use('/tenant/applications', (req, res, next) => {
-      if (req.headers.user) {
-        req.user = JSON.parse(req.headers.user as string);
-      }
-      next();
-    });
-
-    await app.init();
+    await app.listen(0, '127.0.0.1');
 
     applicationsTenantService = module.get(ApplicationsTenantService);
   });
@@ -81,37 +85,21 @@ describe('ApplicationsTenantController (e2e)', () => {
         preferredMoveInDate: '2025-03-01T00:00:00.000Z',
       };
 
-      const mockCreatedApplication = createMockApplication({
-        applicant: mockTenant,
-        property: mockProperty,
-        message: createApplicationDto.message,
-        proposedRent: null,
+      const created = {
+        slug: 'john-doe-flat',
         status: ApplicationStatus.PENDING,
-      });
+      };
 
-      applicationsTenantService.create.mockResolvedValue(
-        mockCreatedApplication,
-      );
+      applicationsTenantService.create.mockResolvedValue(created);
 
       const response = await request(app.getHttpServer())
         .post('/tenant/applications')
         .set('user', JSON.stringify(mockTenant))
         .send(createApplicationDto);
 
-      if (response.status !== 201) {
-        console.log('Validation error:', response.body);
-      }
-
       expect(response.status).toBe(201);
 
-      expect(response.body).toEqual(
-        expect.objectContaining({
-          id: mockCreatedApplication.id,
-          message: createApplicationDto.message,
-          proposedRent: null,
-          status: ApplicationStatus.PENDING,
-        }),
-      );
+      expect(response.body).toEqual(created);
       expect(applicationsTenantService.create).toHaveBeenCalledWith(
         createApplicationDto,
         mockTenant.id,
@@ -123,20 +111,12 @@ describe('ApplicationsTenantController (e2e)', () => {
         propertySlug: 'test-property-slug',
       };
 
-      const mockCreatedApplication = createMockApplication({
-        property: mockProperty,
-        applicant: mockTenant,
-        applicantName: mockTenant.firstName + ' ' + mockTenant.lastName,
-        applicantEmail: mockTenant.email,
-        message: null,
-        proposedRent: null,
-        preferredMoveInDate: null,
+      const created = {
+        slug: 'john-doe-flat',
         status: ApplicationStatus.PENDING,
-      });
+      };
 
-      applicationsTenantService.create.mockResolvedValue(
-        mockCreatedApplication,
-      );
+      applicationsTenantService.create.mockResolvedValue(created);
 
       const response = await request(app.getHttpServer())
         .post('/tenant/applications')
@@ -144,12 +124,7 @@ describe('ApplicationsTenantController (e2e)', () => {
         .send(createApplicationDto)
         .expect(201);
 
-      expect(response.body).toEqual(
-        expect.objectContaining({
-          id: mockCreatedApplication.id,
-          status: ApplicationStatus.PENDING,
-        }),
-      );
+      expect(response.body).toEqual(created);
       expect(applicationsTenantService.create).toHaveBeenCalledWith(
         createApplicationDto,
         mockTenant.id,
@@ -213,7 +188,6 @@ describe('ApplicationsTenantController (e2e)', () => {
             message: mockTenantApplication.message,
             proposedRent: mockTenantApplication.proposedRent,
             preferredMoveInDate: mockTenantApplication.preferredMoveInDate,
-            landlordNotes: mockTenantApplication.landlordNotes,
             isCurrentRenter: mockTenantApplication.isCurrentRenter || false,
             createdAt: mockTenantApplication.createdAt,
             updatedAt: mockTenantApplication.updatedAt,
@@ -223,6 +197,7 @@ describe('ApplicationsTenantController (e2e)', () => {
               city: mockProperty.city,
               country: mockProperty.country,
               price: mockProperty.price,
+              isActive: true,
               photos: mockProperty.photos,
             },
             landlord: {
@@ -269,7 +244,7 @@ describe('ApplicationsTenantController (e2e)', () => {
         }),
       );
       expect(applicationsTenantService.findMyApplications).toHaveBeenCalledWith(
-        expect.any(Object), // PaginateQuery
+        expect.any(Object),
         mockTenant.id,
       );
     });
@@ -320,7 +295,6 @@ describe('ApplicationsTenantController (e2e)', () => {
             message: mockAcceptedApplication.message,
             proposedRent: mockAcceptedApplication.proposedRent,
             preferredMoveInDate: mockAcceptedApplication.preferredMoveInDate,
-            landlordNotes: mockAcceptedApplication.landlordNotes,
             isCurrentRenter: mockAcceptedApplication.isCurrentRenter || true,
             createdAt: mockAcceptedApplication.createdAt,
             updatedAt: mockAcceptedApplication.updatedAt,
@@ -330,6 +304,7 @@ describe('ApplicationsTenantController (e2e)', () => {
               city: mockProperty.city,
               country: mockProperty.country,
               price: mockProperty.price,
+              isActive: true,
               photos: mockProperty.photos,
             },
             landlord: {
@@ -376,7 +351,7 @@ describe('ApplicationsTenantController (e2e)', () => {
         }),
       );
       expect(applicationsTenantService.findMyRentals).toHaveBeenCalledWith(
-        expect.any(Object), // PaginateQuery
+        expect.any(Object),
         mockTenant.id,
       );
     });

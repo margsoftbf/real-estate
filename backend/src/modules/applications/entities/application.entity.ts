@@ -3,6 +3,7 @@ import {
   CreateDateColumn,
   DeleteDateColumn,
   Entity,
+  Index,
   ManyToOne,
   PrimaryGeneratedColumn,
   UpdateDateColumn,
@@ -25,9 +26,11 @@ export class Application {
   @Column('varchar', { unique: true })
   slug: string;
 
+  @Index()
   @ManyToOne(() => Property, { eager: true })
   property: Property;
 
+  @Index()
   @ManyToOne(() => User, { eager: true, nullable: true })
   applicant: User | null;
 
