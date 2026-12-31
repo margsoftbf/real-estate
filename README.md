@@ -2,9 +2,7 @@
 
 Full-stack property listing platform: a public search for homes to rent or buy, and a landlord panel for managing listings. Next.js on the frontend, NestJS with PostgreSQL on the backend.
 
-**Live demo:** [real-estate.marcingarski.com](https://real-estate.marcingarski.com/)
-
-Demo landlord account: `landlord@realestate.com` / `PasswordLandlord123!`
+Sample landlord account after seeding the database: `landlord@realestate.com` / `PasswordLandlord123!`
 
 ## Screenshots
 
