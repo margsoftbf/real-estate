@@ -14,6 +14,10 @@ Avoid:
 - Overly technical language
 - False promises`;
 
-export const PROPERTY_TAGS_INSTRUCTION = `Based on the property description, generate a list of 5-8 tags/keywords that best describe this property. Tags should be short (1-2 words) and in English.
-
-Example tags: "modern", "city center", "balcony", "parking", "quiet", "sunny", "spacious", "functional", "AC", "garden".`;
+export const PROPERTY_DESCRIPTION_FORMAT = `Please respond with a JSON object containing:
+{
+  "title": "attractive property title",
+  "description": "professional description 150-300 words",
+  "tags": ["tag1", "tag2", "tag3", "tag4", "tag5"],
+  "highlights": ["highlight1", "highlight2", "highlight3"]
+}`;

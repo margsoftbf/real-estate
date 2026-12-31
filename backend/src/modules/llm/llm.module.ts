@@ -1,4 +1,4 @@
-import { Logger, Module } from '@nestjs/common';
+import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { LlmController } from './for-landlord/llm.controller';
@@ -19,12 +19,6 @@ import { LlmService } from './for-landlord/llm.service';
         return new GoogleGenerativeAI(apiKey);
       },
       inject: [ConfigService],
-    },
-    {
-      provide: Logger,
-      useFactory: () => {
-        return new Logger(LlmService.name);
-      },
     },
   ],
   exports: [LlmService],

@@ -1,182 +1,84 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { GoogleGenerativeAI } from '@google/generative-ai';
-import {
-  LlmRequest,
-  LlmRequestData,
-  LlmResponse,
-  TypeOfResponse,
-  TypeOfResponseObjectSchema,
-} from '../llm.interface';
 import { MODEL } from '../const/llm-parameters';
-import { PROPERTY_DESCRIPTION_INSTRUCTION } from '../const/prompts';
-import { ResponseObjectSchemas } from '../schemas/response-schema';
-import { LlmRequestDto } from './dto/llm-request.dto';
+import {
+  PROPERTY_DESCRIPTION_FORMAT,
+  PROPERTY_DESCRIPTION_INSTRUCTION,
+} from '../const/prompts';
 import {
   GenerateDescriptionDto,
   PropertyDescriptionResponse,
 } from './dto/generate-description.dto';
 
+const JSON_CODE_BLOCK = /```(?:json)?\s*([\s\S]*?)```/;
+
+const isStringArray = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every((item) => typeof item === 'string');
+
+const isPropertyDescription = (
+  value: unknown,
+): value is PropertyDescriptionResponse =>
+  typeof value === 'object' &&
+  value !== null &&
+  'title' in value &&
+  typeof value.title === 'string' &&
+  'description' in value &&
+  typeof value.description === 'string' &&
+  'tags' in value &&
+  isStringArray(value.tags) &&
+  'highlights' in value &&
+  isStringArray(value.highlights);
+
 @Injectable()
 export class LlmService {
-  private readonly defaultPropertyLlmOptions = {
-    response_format: 'json_object' as TypeOfResponse,
-    max_completion_tokens: 1000,
-    object_type: 'property_description' as TypeOfResponseObjectSchema,
-  };
+  constructor(private readonly gemini: GoogleGenerativeAI) {}
 
-  constructor(
-    private readonly gemini: GoogleGenerativeAI,
-    private readonly logger: Logger,
-  ) {}
-
-  public async generatePropertyDescription(
+  async generatePropertyDescription(
     propertyData: GenerateDescriptionDto,
-  ): Promise<LlmResponse<PropertyDescriptionResponse>> {
-    const propertyInfo = this.formatPropertyData(propertyData);
+  ): Promise<PropertyDescriptionResponse> {
+    const model = this.gemini.getGenerativeModel({ model: MODEL });
+    const result = await model.generateContent(this.buildPrompt(propertyData));
 
-    const requestData = {
-      message: propertyInfo,
-    };
-
-    return this.callLlm({
-      requestData,
-      llmOptions: this.defaultPropertyLlmOptions,
-    });
+    return this.parseDescription(result.response.text());
   }
 
-  public async callLlm<T>(params: LlmRequestDto): Promise<LlmResponse<T>> {
-    const llmRequest = this.transformDtoToLlmRequest(params);
-    const { llmOptions } = llmRequest;
-
-    if (llmOptions && llmOptions.response_format === 'json_object') {
-      return this.getStructuredResponse(llmRequest);
-    }
-
-    return {
-      response: null,
-      error: null,
-    };
+  private buildPrompt(propertyData: GenerateDescriptionDto): string {
+    return [
+      PROPERTY_DESCRIPTION_INSTRUCTION,
+      `Property Data:\n${this.formatPropertyData(propertyData)}`,
+      PROPERTY_DESCRIPTION_FORMAT,
+    ].join('\n\n');
   }
 
   private formatPropertyData(data: GenerateDescriptionDto): string {
-    let info = `Property type: ${data.propertyType}\n`;
-    info += `Listing type: ${data.listingType}\n`;
-    info += `Number of rooms: ${data.rooms}\n`;
-    info += `Area: ${data.area} m²\n`;
-    info += `Location: ${data.location}\n`;
+    const lines = [
+      `Property type: ${data.propertyType}`,
+      `Listing type: ${data.listingType}`,
+      `Number of rooms: ${data.rooms}`,
+      `Area: ${data.area} m²`,
+      `Location: ${data.location}`,
+      data.price && `Price: ${data.price} USD`,
+      data.features && `Additional features: ${data.features}`,
+      data.additionalInfo && `Additional information: ${data.additionalInfo}`,
+    ];
 
-    if (data.price) {
-      info += `Price: ${data.price} PLN\n`;
-    }
-
-    if (data.features) {
-      info += `Additional features: ${data.features}\n`;
-    }
-
-    if (data.additionalInfo) {
-      info += `Additional information: ${data.additionalInfo}\n`;
-    }
-
-    return info;
+    return lines.filter(Boolean).join('\n');
   }
 
-  private async getStructuredResponse<T>(
-    params: LlmRequest,
-  ): Promise<LlmResponse<T>> {
-    let llmResponse: LlmResponse<T> = {
-      response: null,
-      error: null,
-    };
-
-    let response: object;
-    const { requestData, llmOptions } = params;
-
-    if (
-      !llmOptions.object_type ||
-      !(llmOptions.object_type in ResponseObjectSchemas)
-    ) {
-      return llmResponse;
-    }
+  private parseDescription(responseText: string): PropertyDescriptionResponse {
+    const json = responseText.match(JSON_CODE_BLOCK)?.[1] ?? responseText;
+    let description: unknown;
 
     try {
-      const model = this.gemini.getGenerativeModel({ model: MODEL });
-
-      const prompt = this.prepareGeminiPrompt(
-        requestData,
-        llmOptions.object_type,
-      );
-
-      const result = await model.generateContent(prompt);
-      const responseText = result.response.text();
-
-      let jsonText = responseText;
-      const jsonMatch = responseText.match(/```json\n([\s\S]*?)\n```/);
-      if (jsonMatch) {
-        jsonText = jsonMatch[1];
-      }
-
-      try {
-        response = JSON.parse(jsonText);
-      } catch (parseError) {
-        this.logger.warn(
-          'Failed to parse JSON response, using fallback',
-          parseError,
-        );
-        response = {
-          title: 'Generated Property Title',
-          description: responseText,
-          tags: [],
-          highlights: [],
-        };
-      }
-
-      llmResponse = {
-        response: response as T,
-        error: null,
-      };
+      description = JSON.parse(json);
     } catch (error) {
-      this.logger.error('Error calling Gemini:', error);
-      return {
-        response: null,
-        error: error instanceof Error ? error : new Error(String(error)),
-      };
+      throw new Error('Gemini did not return valid JSON', { cause: error });
     }
-    return llmResponse;
-  }
 
-  private prepareGeminiPrompt(
-    requestData: LlmRequestData,
-    objectType: string,
-  ): string {
-    const instruction =
-      objectType === 'property_description'
-        ? PROPERTY_DESCRIPTION_INSTRUCTION
-        : '';
+    if (!isPropertyDescription(description)) {
+      throw new Error('Gemini returned an incomplete description');
+    }
 
-    return `${instruction}
-
-Property Data:
-${requestData.message}
-
-Please respond with a JSON object containing:
-{
-  "title": "attractive property title",
-  "description": "professional description 150-300 words",
-  "tags": ["tag1", "tag2", "tag3", "tag4", "tag5"],
-  "highlights": ["highlight1", "highlight2", "highlight3"]
-}`;
-  }
-
-  private transformDtoToLlmRequest(llmRequestDto: LlmRequestDto): LlmRequest {
-    return {
-      requestData: llmRequestDto.requestData,
-      llmOptions: {
-        max_completion_tokens: llmRequestDto.llmOptions.max_completion_tokens,
-        response_format: llmRequestDto.llmOptions
-          .response_format as TypeOfResponse,
-        object_type: llmRequestDto.llmOptions
-          .object_type as TypeOfResponseObjectSchema,
-      },
-    };
+    return description;
   }
 }

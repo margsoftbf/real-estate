@@ -1,8 +1,10 @@
 import {
+  BadGatewayException,
   Body,
   Controller,
   HttpCode,
   HttpStatus,
+  Logger,
   Post,
   UseGuards,
 } from '@nestjs/common';
@@ -10,54 +12,43 @@ import {
   GenerateDescriptionDto,
   PropertyDescriptionResponse,
 } from './dto/generate-description.dto';
-import { ForbiddenException } from '@nestjs/common';
+import { LimitRequests } from '../../../config/throttler.config';
 import { JwtAuthGuard } from '../../auth/jwt/jwt-auth.guard';
+import { Roles, RolesGuard } from '../../auth/roles';
 import { LlmService } from './llm.service';
-import { User, UserRole } from '../../users/entities/user.entity';
-import { AuthUser } from '../../auth/decorator/auth-user.decorator';
+import { UserRole } from '../../users/entities/user.entity';
+
+interface GenerateDescriptionResult {
+  success: true;
+  data: PropertyDescriptionResponse;
+}
 
 @Controller('llm/properties')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles(UserRole.LANDLORD, UserRole.ADMIN)
 export class LlmController {
+  private readonly logger = new Logger(LlmController.name);
+
   constructor(private readonly llmService: LlmService) {}
 
   @Post('generate-description')
+  @LimitRequests()
   @HttpCode(HttpStatus.OK)
   async generatePropertyDescription(
     @Body() generateDescriptionDto: GenerateDescriptionDto,
-    @AuthUser() user: User,
-  ): Promise<{
-    success: boolean;
-    data?: PropertyDescriptionResponse;
-    error?: string;
-  }> {
+  ): Promise<GenerateDescriptionResult> {
     try {
-      if (user.role !== UserRole.LANDLORD && user.role !== UserRole.ADMIN) {
-        throw new ForbiddenException(
-          'Only landlords and admins can generate property descriptions',
-        );
-      }
-
-      const result = await this.llmService.generatePropertyDescription(
+      const data = await this.llmService.generatePropertyDescription(
         generateDescriptionDto,
       );
 
-      if (result.error) {
-        return {
-          success: false,
-          error: result.error.message,
-        };
-      }
-
-      return {
-        success: true,
-        data: result.response || undefined,
-      };
+      return { success: true, data };
     } catch (error) {
-      return {
-        success: false,
-        error: error.message,
-      };
+      this.logger.error('Failed to generate a property description', error);
+
+      throw new BadGatewayException(
+        'Failed to generate a property description',
+      );
     }
   }
 }
