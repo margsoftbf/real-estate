@@ -15,8 +15,8 @@
     "test": "vitest run --config ./vitest.config.ts",
     "test:watch": "vitest --config ./vitest.config.ts",
     "test:coverage": "vitest --coverage --config ./vitest.config.ts",
+    "test:e2e": "playwright test",
     "test:ui": "vitest --ui --config ./vitest.config.ts",
-    "generate:types": "node scripts/generate-types.js",
     "prepare": "husky install",
     "ci:check": "yarn lint && yarn type-check && yarn test && yarn build",
     "ci:skip-tests": "yarn lint && yarn type-check && yarn build"
@@ -61,6 +61,7 @@
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "^4.1.10",
     "@testing-library/dom": "^10.4.0",
     "@testing-library/jest-dom": "^6.6.3",
