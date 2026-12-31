@@ -7,17 +7,17 @@ export const QuickTips = () => {
       <div className="space-y-3">
         <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg">
           <p className="text-sm text-blue-800">
-            Add high-quality photos to increase views by 40%
+            Add photos, listings without them are easy to skip
           </p>
         </div>
         <div className="p-3 bg-green-50 border border-green-200 rounded-lg">
           <p className="text-sm text-green-800">
-            Complete property descriptions perform better
+            Fill in the features, search filters rely on them
           </p>
         </div>
         <div className="p-3 bg-purple-50 border border-purple-200 rounded-lg">
           <p className="text-sm text-purple-800">
-            Regular price updates keep listings competitive
+            Give a reason for a price change, visitors see it in the history
           </p>
         </div>
       </div>

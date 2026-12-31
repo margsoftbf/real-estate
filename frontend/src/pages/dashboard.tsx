@@ -1,14 +1,26 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import Head from 'next/head';
+import { useRouter } from 'next/router';
 import AppLayout from '@/components/layout/AppLayout';
 import DashboardContent from '@/components/features/dashboard/DashboardContent';
+import TenantApplications from '@/components/features/applications/TenantApplications';
+import { VisitorDashboard } from '@/components/features/dashboard/VisitorDashboard';
+import { UserRole } from '@/types/types';
 import { useUser } from '@/hooks/auth/useUser';
 import { PageLoading } from '@/components/ui/Loading';
 
 const DashboardPage = () => {
+  const router = useRouter();
   const { data: userInfo, isLoading } = useUser();
+  const isAdmin = userInfo?.role === UserRole.ADMIN;
 
-  if (isLoading) {
+  useEffect(() => {
+    if (isAdmin) {
+      router.replace('/admin/listings');
+    }
+  }, [isAdmin, router]);
+
+  if (isLoading || isAdmin) {
     return <PageLoading />;
   }
 
@@ -32,7 +44,17 @@ const DashboardPage = () => {
         />
         <meta name="robots" content="noindex, nofollow" />
       </Head>
-      <DashboardContent />
+      {userInfo.role === UserRole.LANDLORD ? (
+        <>
+          <DashboardContent />
+          <TenantApplications isHiddenWhenEmpty />
+        </>
+      ) : (
+        <>
+          <VisitorDashboard />
+          <TenantApplications />
+        </>
+      )}
     </AppLayout>
   );
 };

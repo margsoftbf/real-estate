@@ -1,51 +1,19 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useRouter } from 'next/router';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/contexts/ToastContext';
 import {
   propertiesLandlordApi,
   PropertyLandlordUpdateDto,
+  PropertyLandlordUpdateRequest,
   PropertyLandlordDto,
 } from '@/lib/properties/for-landlord/api';
+import type { ApiError } from '@/types/api';
 import { PropertyType } from '@/types/properties/public-types';
-import {
-  validateUpdateListing,
-  validateField,
-} from '@/validation/listingValidation';
+import { validateUpdateListing } from '@/validation/listingValidation';
 import { propertyQueryKeys } from '@/lib/properties/query-keys';
-
-interface FormState {
-  formData: PropertyLandlordUpdateDto;
-  validationErrors: Record<string, string>;
-  property: PropertyLandlordDto | null;
-}
-
-interface InputHandlers {
-  handleChange: (field: string, value: string | number | boolean) => void;
-  handleCity: (city: string, coords?: { lat: number; lng: number }) => void;
-  handleFeature: (field: string, value: string | number | boolean) => void;
-}
-
-interface PhotoHandlers {
-  handlePhoto: (index: number, value: string) => void;
-  addPhoto: () => void;
-  removePhoto: (index: number) => void;
-}
-
-interface FormActions {
-  handleSubmit: (e: React.FormEvent) => Promise<void>;
-  handlePriceChange: (newPrice: number, reason: string) => Promise<void>;
-}
-
-interface UseEditListingForm
-  extends FormState,
-    InputHandlers,
-    PhotoHandlers,
-    FormActions {
-  isSubmitting: boolean;
-  isLoading: boolean;
-  error: string | null;
-}
+import { toSubmitData, useListingForm } from './useListingForm';
+import { formatPrice } from '@/utils/formatPrice';
 
 const initialFormData: PropertyLandlordUpdateDto = {
   type: PropertyType.RENT,
@@ -62,19 +30,51 @@ const initialFormData: PropertyLandlordUpdateDto = {
   isActive: true,
 };
 
-export const useEditListing = (
-  slug: string | string[] | undefined
-): UseEditListingForm => {
+const BLOCKED_ERROR_CODE = 50_008;
+const RENTED_ERROR_CODE = 50_009;
+
+interface LoadedListing {
+  slug: string;
+  data: PropertyLandlordUpdateDto;
+}
+
+const toUpdateRequest = (
+  formData: PropertyLandlordUpdateDto
+): PropertyLandlordUpdateRequest => ({
+  ...toSubmitData(formData),
+  latitude: formData.latitude ?? null,
+  longitude: formData.longitude ?? null,
+});
+
+const pickChangedFields = (
+  current: PropertyLandlordUpdateRequest,
+  loaded: PropertyLandlordUpdateRequest
+): PropertyLandlordUpdateRequest => {
+  const loadedValues = new Map<string, unknown>(Object.entries(loaded));
+
+  return Object.fromEntries(
+    Object.entries(current).filter(
+      ([field, value]) =>
+        JSON.stringify(value) !== JSON.stringify(loadedValues.get(field))
+    )
+  );
+};
+
+export const useEditListing = (slug: string | string[] | undefined) => {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { showSuccess, showError } = useToast();
+  const {
+    formData: editedData,
+    setFormData,
+    validationErrors,
+    showValidationErrors,
+    isUploadingPhotos,
+    photoUploadErrors,
+    handlers,
+  } = useListingForm(initialFormData);
 
-  const [formData, setFormData] =
-    useState<PropertyLandlordUpdateDto>(initialFormData);
-  const [validationErrors, setValidationErrors] = useState<
-    Record<string, string>
-  >({});
-
+  const loadedRef = useRef<LoadedListing | null>(null);
   const propertySlug = typeof slug === 'string' ? slug : undefined;
 
   const {
@@ -88,11 +88,22 @@ export const useEditListing = (
     staleTime: 5 * 60 * 1000,
   });
 
-  const updatePropertyMutation = useMutation({
-    mutationFn: (data: PropertyLandlordUpdateDto) =>
-      propertiesLandlordApi.update(propertySlug!, data),
+  const canBeActive =
+    !property?.blockReason && property?.availabilityStatus !== 'rented';
+  const formData = canBeActive
+    ? editedData
+    : { ...editedData, isActive: false };
+
+  const updatePropertyMutation = useMutation<
+    PropertyLandlordDto,
+    ApiError,
+    PropertyLandlordUpdateRequest
+  >({
+    mutationFn: (data) => propertiesLandlordApi.update(propertySlug!, data),
     onSuccess: (updatedProperty) => {
-      queryClient.invalidateQueries({ queryKey: propertyQueryKeys.landlord.all() });
+      queryClient.invalidateQueries({
+        queryKey: propertyQueryKeys.all,
+      });
       queryClient.setQueryData(
         propertyQueryKeys.landlord.detail(propertySlug!),
         updatedProperty
@@ -100,7 +111,15 @@ export const useEditListing = (
       showSuccess('Listing updated successfully!');
       router.push('/landlord/my-listings');
     },
-    onError: () => {
+    onError: ({ code, message }) => {
+      if (code === BLOCKED_ERROR_CODE || code === RENTED_ERROR_CODE) {
+        queryClient.invalidateQueries({
+          queryKey: propertyQueryKeys.landlord.all(),
+        });
+        showError(message);
+        return;
+      }
+
       showError('Failed to update listing. Please try again.');
     },
   });
@@ -116,7 +135,7 @@ export const useEditListing = (
         queryKey: propertyQueryKeys.landlord.detail(propertySlug!),
       });
 
-      const previousProperty = queryClient.getQueryData(
+      const previousProperty = queryClient.getQueryData<PropertyLandlordDto>(
         propertyQueryKeys.landlord.detail(propertySlug!)
       );
 
@@ -126,40 +145,45 @@ export const useEditListing = (
           old ? { ...old, price } : undefined
       );
 
-      setFormData(prev => ({ ...prev, price }));
+      setFormData((prev) => ({ ...prev, price }));
 
-      return { previousProperty };
+      return { previousProperty, previousPrice: editedData.price };
     },
     onSuccess: (updatedProperty) => {
-      queryClient.invalidateQueries({ queryKey: propertyQueryKeys.landlord.all() });
+      queryClient.invalidateQueries({
+        queryKey: propertyQueryKeys.all,
+      });
       queryClient.setQueryData(
         propertyQueryKeys.landlord.detail(propertySlug!),
         updatedProperty
       );
-      showSuccess(`Price updated to $${updatedProperty.price.toLocaleString()} successfully!`);
+      if (loadedRef.current) {
+        loadedRef.current.data.price = updatedProperty.price;
+      }
+      showSuccess(
+        `Price updated to ${formatPrice(updatedProperty.price)} successfully!`
+      );
     },
-    onError: (error: unknown, variables, context) => {
+    onError: (_error, _variables, context) => {
       if (context?.previousProperty) {
         queryClient.setQueryData(
           propertyQueryKeys.landlord.detail(propertySlug!),
           context.previousProperty
         );
-        setFormData(prev => ({ ...prev, price: (context.previousProperty as PropertyLandlordDto).price }));
+        setFormData((prev) => ({
+          ...prev,
+          price: context.previousPrice,
+        }));
       }
 
-      console.error('Price update error:', error);
-      const errorMessage = error && typeof error === 'object' && 'response' in error
-        ? (error as { response?: { data?: { message?: string } } }).response?.data?.message
-        : undefined;
-      showError(
-        errorMessage || 'Failed to update price. Please try again.'
-      );
+      showError('Failed to update price. Please try again.');
     },
   });
 
   useEffect(() => {
-    if (property) {
-      setFormData({
+    // Later refetches must not overwrite edits that are not saved yet.
+    if (property && loadedRef.current?.slug !== property.slug) {
+      const loadedData = {
         type: property.type,
         price: property.price,
         city: property.city,
@@ -178,184 +202,57 @@ export const useEditListing = (
         features: property.features || {},
         isPopular: property.isPopular,
         isActive: property.isActive,
-      });
+      };
+      loadedRef.current = { slug: property.slug, data: loadedData };
+      setFormData(loadedData);
     }
-  }, [property]);
+  }, [property, setFormData]);
 
-  const handleChange = (field: string, value: string | number | boolean) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
-
-    if (validationErrors[field]) {
-      setValidationErrors((prev) => {
-        const { [field]: removed, ...rest } = prev;
-        void removed;
-        return rest;
-      });
-    }
-
-    const validationFields = ['title', 'price', 'city', 'country'];
-    if (validationFields.includes(field) && typeof value !== 'boolean') {
-      const validation = validateField(
-        field as keyof typeof import('@/validation/listingValidation').fieldValidationSchemas,
-        value as string | number
-      );
-      if (!validation.isValid) {
-        setValidationErrors((prev) => ({
-          ...prev,
-          [field]: validation.error || 'Invalid value',
-        }));
-      }
-    }
-  };
-
-  const handleCity = (city: string, coords?: { lat: number; lng: number }) => {
-    setFormData((prev) => ({
-      ...prev,
-      city,
-      latitude: coords?.lat || prev.latitude,
-      longitude: coords?.lng || prev.longitude,
-    }));
-
-    if (validationErrors.city) {
-      setValidationErrors((prev) => {
-        const { city: removed, ...rest } = prev;
-        void removed;
-        return rest;
-      });
-    }
-  };
-
-  const handleFeature = (field: string, value: string | number | boolean) => {
-    setFormData((prev) => ({
-      ...prev,
-      features: { ...prev.features, [field]: value },
-    }));
-
-    const fieldPath = `features.${field}`;
-    if (validationErrors[fieldPath]) {
-      setValidationErrors((prev) => {
-        const { [fieldPath]: removed, ...rest } = prev;
-        void removed;
-        return rest;
-      });
-    }
-
-    const numericFields = [
-      'bedrooms',
-      'bathrooms',
-      'area',
-      'parkingSpaces',
-      'yearBuilt',
-    ];
-    if (numericFields.includes(field) && typeof value !== 'boolean') {
-      const validation = validateField(
-        field as keyof typeof import('@/validation/listingValidation').fieldValidationSchemas,
-        value as string | number
-      );
-      if (!validation.isValid) {
-        setValidationErrors((prev) => ({
-          ...prev,
-          [fieldPath]: validation.error || 'Invalid value',
-        }));
-      }
-    }
-  };
-
-  const handlePhoto = (index: number, value: string) => {
-    setFormData((prev) => {
-      const photos = [...(prev.photos || [])];
-      photos[index] = value;
-      return { ...prev, photos };
-    });
-
-    const fieldKey = `photos.${index}`;
-    if (value.trim()) {
-      const validation = validateField('photoUrl', value);
-      if (!validation.isValid) {
-        setValidationErrors((prev) => ({
-          ...prev,
-          [fieldKey]: validation.error || 'Invalid URL',
-        }));
-        return;
-      }
-    }
-
-    setValidationErrors((prev) => {
-      const { [fieldKey]: removed, ...rest } = prev;
-      void removed;
-      return rest;
-    });
-  };
-
-  const addPhoto = () => {
-    setFormData((prev) => ({
-      ...prev,
-      photos: [...(prev.photos || []), ''],
-    }));
-  };
-
-  const removePhoto = (index: number) => {
-    setFormData((prev) => ({
-      ...prev,
-      photos: prev.photos?.filter((_, i) => i !== index) || [''],
-    }));
-  };
-
-  const handlePriceChange = async (newPrice: number, reason: string) => {
+  const handlePriceChange = async (
+    newPrice: number,
+    reason: string,
+    onSaved?: () => void
+  ) => {
     if (!propertySlug) return;
-    updatePriceMutation.mutate({ price: newPrice, reason });
+    updatePriceMutation.mutate(
+      { price: newPrice, reason },
+      { onSuccess: onSaved }
+    );
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!propertySlug) return;
 
-    const filteredPhotos =
-      formData.photos?.filter((photo) => photo.trim() !== '') || [];
+    const submitData = toUpdateRequest(formData);
+    const validation = validateUpdateListing(submitData);
 
-    const dataToValidate = {
-      ...formData,
-      price: Number(formData.price),
-      latitude: formData.latitude || undefined,
-      longitude: formData.longitude || undefined,
-      photos: filteredPhotos,
-    };
-
-    const validation = validateUpdateListing(dataToValidate);
+    showValidationErrors(validation.errors);
 
     if (!validation.isValid) {
-      setValidationErrors(validation.errors);
-
-      const firstErrorElement = document.querySelector('[data-error="true"]');
-      if (firstErrorElement) {
-        firstErrorElement.scrollIntoView({
-          behavior: 'smooth',
-          block: 'center',
-        });
-      }
+      showError('Please fix the validation errors before submitting');
       return;
     }
 
-    setValidationErrors({});
-    updatePropertyMutation.mutate(dataToValidate);
+    updatePropertyMutation.mutate(
+      pickChangedFields(
+        submitData,
+        toUpdateRequest(loadedRef.current?.data ?? {})
+      )
+    );
   };
 
   return {
     formData,
     validationErrors,
-    isSubmitting: updatePropertyMutation.isPending || updatePriceMutation.isPending,
+    isSubmitting:
+      updatePropertyMutation.isPending || updatePriceMutation.isPending,
+    isUploadingPhotos,
+    photoUploadErrors,
     isLoading,
     property: property || null,
     error: error ? 'Failed to load property' : null,
-
-    handleChange,
-    handleCity,
-    handleFeature,
-
-    handlePhoto,
-    addPhoto,
-    removePhoto,
-
+    ...handlers,
     handlePriceChange,
     handleSubmit,
   };

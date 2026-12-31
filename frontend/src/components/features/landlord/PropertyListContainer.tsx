@@ -15,10 +15,9 @@ interface PropertyListContainerProps {
   error: string | null;
   currentPage: number;
   totalPages: number;
-  searchQuery: string;
+  isFiltered: boolean;
   onDeleteProperty: (slug: string, title: string) => void;
   onPageChange: (page: number) => void;
-  formatPrice: (price: number) => string;
   onRetry: () => void;
 }
 
@@ -28,9 +27,9 @@ const PropertyListContainer = ({
   error,
   currentPage,
   totalPages,
+  isFiltered,
   onDeleteProperty,
   onPageChange,
-  formatPrice,
   onRetry,
 }: PropertyListContainerProps) => {
   const router = useRouter();
@@ -54,10 +53,16 @@ const PropertyListContainer = ({
   if (properties.length === 0) {
     return (
       <div className="bg-white rounded-lg shadow p-8">
-        <EmptyState />
+        {isFiltered ? (
+          <EmptyState />
+        ) : (
+          <p className="text-center text-gray-600 py-12">
+            You have not added any listings yet.
+          </p>
+        )}
         <div className="text-center mt-4">
           <Button
-            onClick={() => router.push('/landlord/my-listings/create')}
+            onClick={() => router.push('/landlord/add-listing')}
             className="inline-flex items-center gap-2"
           >
             <AddOutline className="w-4 h-4" />
@@ -77,7 +82,6 @@ const PropertyListContainer = ({
               key={property.slug}
               property={property}
               onDelete={onDeleteProperty}
-              formatPrice={formatPrice}
             />
           ))}
         </div>

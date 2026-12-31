@@ -1,7 +1,9 @@
 import React from 'react';
 import { useMyListings } from '@/hooks/landlord/useMyListings';
+import { useListingStats } from '@/hooks/landlord/useListingStats';
+import ErrorState from '@/components/shared/ErrorState';
 import LoadingState from '@/components/shared/LoadingState';
-import { PropertyType } from '@/types/properties/public-types';
+import { formatPrice } from '@/utils/formatPrice';
 import { StatCard } from './StatCard';
 import { QuickActions } from './QuickActions';
 import { RecentProperties } from './RecentProperties';
@@ -9,31 +11,34 @@ import { PropertyPerformance } from './PropertyPerformance';
 import { QuickTips } from './QuickTips';
 
 export const DashboardContent = () => {
-  const { totalCount, rentCount, saleCount, properties, isLoading } =
-    useMyListings();
+  const listings = useMyListings();
+  const {
+    stats: {
+      totalCount,
+      rentCount,
+      saleCount,
+      activeCount,
+      activeRentCount,
+      averagePrice,
+      averageRent,
+    },
+    ...statsQuery
+  } = useListingStats();
 
-  const safeProperties = properties || [];
-  const activeProperties = safeProperties.filter(
-    (p) => p.isActive === true
-  ).length;
-  const activeRentals = safeProperties.filter(
-    (p) =>
-      p.type === PropertyType.RENT &&
-      p.isActive === true &&
-      p.price &&
-      !isNaN(Number(p.price)) &&
-      Number(p.price) > 0
-  );
-  const averageRentPrice =
-    activeRentals.length > 0
-      ? Math.round(
-          activeRentals.reduce((sum, p) => sum + Number(p.price), 0) /
-            activeRentals.length
-        )
-      : 2500;
-
-  if (isLoading) {
+  if (listings.isLoading || statsQuery.isLoading) {
     return <LoadingState />;
+  }
+
+  if (listings.error || statsQuery.isError) {
+    return (
+      <ErrorState
+        error={listings.error ?? 'Failed to load statistics. Please try again.'}
+        onRetry={() => {
+          listings.refetch();
+          statsQuery.refetch();
+        }}
+      />
+    );
   }
 
   return (
@@ -42,13 +47,13 @@ export const DashboardContent = () => {
         <StatCard
           title="Total Properties"
           value={totalCount}
-          subtitle={`${activeProperties} active`}
+          subtitle={`${activeCount} active`}
           className="text-gray-900"
         />
         <StatCard
           title="Average Rent Price"
-          value={`$${averageRentPrice.toLocaleString()}`}
-          subtitle={`From ${activeRentals.length} active rentals`}
+          value={averageRent === null ? 'N/A' : formatPrice(averageRent)}
+          subtitle={`From ${activeRentCount} active rentals`}
           className="text-green-600"
         />
         <StatCard
@@ -59,20 +64,20 @@ export const DashboardContent = () => {
         />
         <StatCard
           title="Active Properties"
-          value={`${Math.round((activeProperties / (totalCount || 1)) * 100)}%`}
-          subtitle={`${activeProperties} of ${totalCount} properties`}
+          value={`${Math.round((activeCount / (totalCount || 1)) * 100)}%`}
+          subtitle={`${activeCount} of ${totalCount} properties`}
           className="text-orange-600"
         />
       </div>
 
       <QuickActions />
 
-      <RecentProperties properties={safeProperties} />
+      <RecentProperties properties={listings.properties} />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <PropertyPerformance
-          properties={safeProperties}
-          activeProperties={activeProperties}
+          averagePrice={averagePrice}
+          activeCount={activeCount}
           totalCount={totalCount}
         />
         <QuickTips />

@@ -3,6 +3,7 @@ import React from 'react';
 interface ListingSettingsSectionProps {
   isPopular: boolean;
   isActive: boolean;
+  publishingBlocker?: string;
   onIsPopularChange: (value: boolean) => void;
   onIsActiveChange: (value: boolean) => void;
 }
@@ -10,6 +11,7 @@ interface ListingSettingsSectionProps {
 const ListingSettingsSection: React.FC<ListingSettingsSectionProps> = ({
   isPopular,
   isActive,
+  publishingBlocker,
   onIsPopularChange,
   onIsActiveChange,
 }) => {
@@ -31,13 +33,22 @@ const ListingSettingsSection: React.FC<ListingSettingsSectionProps> = ({
           <input
             type="checkbox"
             checked={isActive !== false}
+            disabled={!!publishingBlocker}
+            aria-describedby={
+              publishingBlocker ? 'publishing-blocked' : undefined
+            }
             onChange={(e) => onIsActiveChange(e.target.checked)}
-            className="rounded border-purple-300 text-primary-violet focus:ring-primary-violet h-4 w-4"
+            className="rounded border-purple-300 text-primary-violet focus:ring-primary-violet h-4 w-4 disabled:opacity-50 disabled:cursor-not-allowed"
           />
           <span className="text-sm text-primary-black">
             Active (visible to tenants)
           </span>
         </label>
+        {publishingBlocker && (
+          <p id="publishing-blocked" className="text-sm text-gray-600">
+            {publishingBlocker}
+          </p>
+        )}
       </div>
     </div>
   );

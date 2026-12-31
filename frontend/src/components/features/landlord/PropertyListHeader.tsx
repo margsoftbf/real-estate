@@ -17,7 +17,8 @@ const PropertyListHeader = ({ propertiesCount }: PropertyListHeaderProps) => {
           My Listings
         </h1>
         <p className="text-gray-600 text-sm md:text-base">
-          Manage your property listings ({propertiesCount} {propertiesCount === 1 ? 'property' : 'properties'})
+          Manage your property listings ({propertiesCount}{' '}
+          {propertiesCount === 1 ? 'property' : 'properties'})
         </p>
       </div>
       <Button

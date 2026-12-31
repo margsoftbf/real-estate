@@ -1,22 +1,36 @@
 import React from 'react';
-import Image from 'next/image';
+import PropertyImage from '@/components/shared/PropertyImage';
+import ListingStateBadge from '@/components/shared/Property/ListingStateBadge';
 import { useRouter } from 'next/router';
-import { PropertyLandlordDto } from '@/lib/properties/for-landlord/api';
+import {
+  PropertyInterestDto,
+  PropertyLandlordDto,
+} from '@/lib/properties/for-landlord/api';
 import { EditOutline, TrashOutline, EyeOutline } from '@/assets/icons';
 import { PropertyType } from '@/types/properties/public-types';
+import { pluralize } from '@/utils/pluralize';
+import { formatPrice } from '@/utils/formatPrice';
+
+const describeInterest = ({
+  saved,
+  inquiries,
+  applications,
+}: PropertyInterestDto): string =>
+  [
+    saved > 0 && `${saved} saved`,
+    inquiries > 0 && pluralize(inquiries, 'question'),
+    applications > 0 && pluralize(applications, 'application'),
+  ]
+    .filter(Boolean)
+    .join(', ');
 
 interface PropertyListItemProps {
   property: PropertyLandlordDto;
   onDelete: (slug: string, title: string) => void;
-  formatPrice: (price: number) => string;
 }
 
-const PropertyListItem = ({
-  property,
-  onDelete,
-  formatPrice,
-}: PropertyListItemProps) => {
-  const router = useRouter();;
+const PropertyListItem = ({ property, onDelete }: PropertyListItemProps) => {
+  const router = useRouter();
 
   const getTypeBadge = (type: PropertyType) => {
     switch (type) {
@@ -29,6 +43,8 @@ const PropertyListItem = ({
     }
   };
 
+  const area = property.features?.area && `${property.features.area} m²`;
+  const interest = property.interest && describeInterest(property.interest);
   const typeBadge = getTypeBadge(property.type);
 
   return (
@@ -36,7 +52,7 @@ const PropertyListItem = ({
       <div className="flex items-center gap-4">
         <div className="flex-shrink-0 w-16 h-16 md:w-20 md:h-20 bg-gray-100 rounded-lg overflow-hidden relative">
           {property.photos?.[0] ? (
-            <Image
+            <PropertyImage
               src={property.photos[0]}
               alt={property.title || 'Property'}
               fill
@@ -53,18 +69,17 @@ const PropertyListItem = ({
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-2">
             <div className="flex-1 min-w-0">
-              <h3 className="text-sm md:text-base font-semibold text-gray-900 line-clamp-2">
+              <h2 className="text-sm md:text-base font-semibold text-gray-900 line-clamp-2">
                 {property.title || 'Untitled Property'}
-              </h3>
+              </h2>
               <p className="text-xs md:text-sm text-gray-600 truncate mt-0.5">
                 {property.city}, {property.country}
               </p>
+              {interest && (
+                <p className="text-xs text-gray-600 mt-0.5">{interest}</p>
+              )}
               <div className="md:hidden mt-1">
-                <span className="text-xs text-gray-500">
-                  {property.features?.area
-                    ? `${property.features.area} m²`
-                    : 'None'}
-                </span>
+                <span className="text-xs text-gray-500">{area}</span>
               </div>
             </div>
 
@@ -74,14 +89,11 @@ const PropertyListItem = ({
               >
                 {typeBadge.label}
               </span>
+              {!property.isActive && <ListingStateBadge listing={property} />}
             </div>
 
             <div className="hidden md:flex flex-shrink-0 ml-4 text-right">
-              <span className="text-sm text-gray-900 font-medium">
-                {property.features?.area
-                  ? `${property.features.area} m²`
-                  : 'None'}
-              </span>
+              <span className="text-sm text-gray-900 font-medium">{area}</span>
             </div>
           </div>
 
@@ -92,27 +104,25 @@ const PropertyListItem = ({
               </span>
 
               <div className="hidden sm:flex items-center gap-2 text-xs text-gray-500">
-                {property.features?.bedrooms ? (
+                {!!property.features?.bedrooms && (
                   <span>{property.features.bedrooms} bed</span>
-                ) : (
-                  <span>None</span>
                 )}
-                {property.features?.bathrooms ? (
+                {!!property.features?.bathrooms && (
                   <span>{property.features.bathrooms} bath</span>
-                ) : (
-                  <span>None</span>
                 )}
               </div>
             </div>
 
             <div className="flex items-center gap-0.5">
-              <button
-                onClick={() => router.push(`/properties/${property.slug}`)}
-                className="p-2.5 text-blue-500 hover:text-blue-700 hover:bg-blue-50 rounded-xl transition-all duration-200 cursor-pointer group"
-                title="View Property"
-              >
-                <EyeOutline className="w-5 h-5 group-hover:scale-110 transition-transform" />
-              </button>
+              {property.isActive && (
+                <button
+                  onClick={() => router.push(`/properties/${property.slug}`)}
+                  className="p-2.5 text-blue-500 hover:text-blue-700 hover:bg-blue-50 rounded-xl transition-all duration-200 cursor-pointer group"
+                  title="View Property"
+                >
+                  <EyeOutline className="w-5 h-5 group-hover:scale-110 transition-transform" />
+                </button>
+              )}
               <button
                 onClick={() =>
                   router.push(`/landlord/edit-listing/${property.slug}`)

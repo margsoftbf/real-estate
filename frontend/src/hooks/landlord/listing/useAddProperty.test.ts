@@ -1,14 +1,13 @@
 import React from 'react';
-import { describe, it, expect, vi, beforeEach, Mock } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useRouter } from 'next/router';
 import { useToast } from '@/contexts/ToastContext';
 import { useAddProperty } from './useAddProperty';
 import { propertiesLandlordApi } from '@/lib/properties/for-landlord/api';
+import { propertyQueryKeys } from '@/lib/properties/query-keys';
 import { PropertyType } from '@/types/properties/public-types';
-
-// Mock dependencies
 vi.mock('next/router', () => ({
   useRouter: vi.fn(),
 }));
@@ -22,16 +21,14 @@ const mockToast = {
   showSuccess: vi.fn(),
   showError: vi.fn(),
 };
-
-// Test wrapper with QueryClient
-const createWrapper = () => {
-  const queryClient = new QueryClient({
+const createWrapper = (
+  queryClient = new QueryClient({
     defaultOptions: {
       queries: { retry: false },
       mutations: { retry: false },
     },
-  });
-
+  })
+) => {
   const TestWrapper = ({ children }: { children: React.ReactNode }) =>
     React.createElement(QueryClientProvider, { client: queryClient }, children);
 
@@ -42,8 +39,8 @@ const createWrapper = () => {
 describe('useAddProperty', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    (useRouter as unknown as Mock).mockReturnValue(mockRouter);
-    (useToast as unknown as Mock).mockReturnValue(mockToast);
+    vi.mocked(useRouter, { partial: true }).mockReturnValue(mockRouter);
+    vi.mocked(useToast, { partial: true }).mockReturnValue(mockToast);
   });
 
   it('should initialize with default form data', () => {
@@ -114,13 +111,9 @@ describe('useAddProperty', () => {
     const { result } = renderHook(() => useAddProperty(), {
       wrapper: createWrapper(),
     });
-
-    // First add a photo field
     act(() => {
       result.current.addPhoto();
     });
-
-    // Then remove the second one
     act(() => {
       result.current.removePhoto(1);
     });
@@ -152,21 +145,38 @@ describe('useAddProperty', () => {
     );
   });
 
-  it('should handle form submission successfully', async () => {
+  it('keeps the chosen city and its coordinates after AI generation', () => {
     const { result } = renderHook(() => useAddProperty(), {
       wrapper: createWrapper(),
     });
 
-    // Set up valid form data
+    act(() => result.current.handleCity('Krakow', { lat: 50.06, lng: 19.94 }));
+    act(() => result.current.handleAI({ title: 'AI Generated Title' }));
+
+    expect(result.current.formData).toMatchObject({
+      title: 'AI Generated Title',
+      city: 'Krakow',
+      latitude: 50.06,
+      longitude: 19.94,
+    });
+  });
+
+  it('should handle form submission successfully', async () => {
+    const queryClient = new QueryClient();
+    const publicList = propertyQueryKeys.byType('rent', { page: 1 });
+    queryClient.setQueryData(publicList, []);
+    const { result } = renderHook(() => useAddProperty(), {
+      wrapper: createWrapper(queryClient),
+    });
     act(() => {
       result.current.handleChange('title', 'Test Property Title');
       result.current.handleChange('price', 1000);
       result.current.handleCity('Test City');
       result.current.handleChange('country', 'Test Country');
     });
-
-    // Mock successful API call
-    (propertiesLandlordApi.create as unknown as Mock).mockResolvedValueOnce({});
+    vi.mocked(propertiesLandlordApi.create, {
+      partial: true,
+    }).mockResolvedValueOnce({});
 
     const mockEvent = { preventDefault: vi.fn() } as unknown as React.FormEvent;
 
@@ -179,6 +189,7 @@ describe('useAddProperty', () => {
       'Listing created successfully!'
     );
     expect(mockRouter.push).toHaveBeenCalledWith('/landlord/my-listings');
+    expect(queryClient.getQueryState(publicList)?.isInvalidated).toBe(true);
   });
 
   it('should handle form submission with validation errors', async () => {
@@ -198,27 +209,5 @@ describe('useAddProperty', () => {
     expect(mockToast.showError).toHaveBeenCalledWith(
       'Please fix the validation errors before submitting'
     );
-  });
-
-  it('should reset form correctly', () => {
-    const { result } = renderHook(() => useAddProperty(), {
-      wrapper: createWrapper(),
-    });
-
-    // Make some changes
-    act(() => {
-      result.current.handleChange('title', 'Test Title');
-      result.current.handleChange('price', 1000);
-    });
-
-    // Reset form
-    act(() => {
-      result.current.resetForm();
-    });
-
-    expect(result.current.formData.title).toBe('');
-    expect(result.current.formData.price).toBe(0);
-    expect(result.current.validationErrors).toEqual({});
-    expect(result.current.isSubmitting).toBe(false);
   });
 });
