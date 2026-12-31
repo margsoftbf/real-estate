@@ -21,6 +21,7 @@ defaults:
 
 jobs:
   test:
+    name: test (20.x)
     runs-on: ubuntu-latest
 
     services:
