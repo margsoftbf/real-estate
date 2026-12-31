@@ -7,6 +7,7 @@ import {
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
+import { Exclude } from 'class-transformer';
 import { Property } from '../../properties/entities/property.entity';
 
 export enum UserRole {
@@ -32,6 +33,7 @@ export class User {
   @Column('varchar', { unique: true })
   email: string;
 
+  @Exclude()
   @Column('varchar', { nullable: true })
   passwordHash: string | null;
 
@@ -70,6 +72,9 @@ export class User {
 
   @Column('timestamp', { nullable: true })
   lastLoginAt: Date | null;
+
+  @Column('timestamp with time zone', { nullable: true })
+  passwordChangedAt: Date | null;
 
   @CreateDateColumn({ type: 'timestamp with time zone' })
   createdAt: Date;
