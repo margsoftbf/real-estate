@@ -1,5 +1,10 @@
 {
   "version": 2,
+  "git": {
+    "deploymentEnabled": {
+      "chore/*": false
+    }
+  },
   "builds": [
     {
       "src": "src/main.ts",
