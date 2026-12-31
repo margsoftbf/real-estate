@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { JwtService } from '@nestjs/jwt';
@@ -6,11 +6,10 @@ import * as bcrypt from 'bcrypt';
 import { User } from '../users/entities/user.entity';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
-import {
-  BadRequestException,
-  ExceptionConstants,
-  UnauthorizedException,
-} from '../../exceptions';
+import { LoginResponseDto } from './dto/login.response.dto';
+import { ExceptionConstants, UnauthorizedException } from '../../exceptions';
+import { JwtPayload } from './jwt/jwt-payload.interface';
+import { isUniqueViolation } from '../../db/is-unique-violation';
 import { generateRandomString } from '../../utils/utils';
 
 @Injectable()
@@ -27,7 +26,7 @@ export class AuthService {
     });
 
     if (existingUser) {
-      throw new BadRequestException(
+      throw new ConflictException(
         ExceptionConstants.AuthErrors.userAlreadyExists,
       );
     }
@@ -45,21 +44,25 @@ export class AuthService {
       slug: generateRandomString(12),
     });
 
-    await this.userRepository.save(user);
+    try {
+      await this.userRepository.save(user);
+    } catch (error) {
+      if (isUniqueViolation(error)) {
+        throw new ConflictException(
+          ExceptionConstants.AuthErrors.userAlreadyExists,
+        );
+      }
+
+      throw error;
+    }
   }
 
-  async login(loginDto: LoginDto): Promise<{ access_token: string }> {
+  async login(loginDto: LoginDto): Promise<LoginResponseDto> {
     const user = await this.userRepository.findOne({
       where: { email: loginDto.email },
     });
 
-    if (!user) {
-      throw new UnauthorizedException(
-        ExceptionConstants.AuthErrors.invalidCredentials,
-      );
-    }
-
-    if (!user.passwordHash) {
+    if (!user?.passwordHash || !user.isActive) {
       throw new UnauthorizedException(
         ExceptionConstants.AuthErrors.invalidCredentials,
       );
@@ -80,7 +83,7 @@ export class AuthService {
       lastLoginAt: new Date(),
     });
 
-    const payload = {
+    const payload: JwtPayload = {
       sub: user.id,
       email: user.email,
       role: user.role,

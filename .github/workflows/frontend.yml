@@ -1,58 +1,51 @@
-name: Frontend CI/CD
+name: Frontend
 
 on:
   push:
     branches: [main, staging]
     paths:
       - 'frontend/**'
+      - '.github/workflows/frontend.yml'
   pull_request:
     branches: [main, staging]
     paths:
       - 'frontend/**'
+      - '.github/workflows/frontend.yml'
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: frontend
 
 jobs:
   test:
+    name: test (20.x)
     runs-on: ubuntu-latest
 
-    defaults:
-      run:
-        working-directory: ./frontend
-
-    strategy:
-      matrix:
-        node-version: ['20.x']
-
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Setup Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: ${{ matrix.node-version }}
-          cache: 'yarn'
-          cache-dependency-path: ./frontend/yarn.lock
+          node-version: 20
+          cache: yarn
+          cache-dependency-path: frontend/yarn.lock
 
-      - name: Install dependencies
-        run: yarn install --frozen-lockfile
+      - run: yarn install --frozen-lockfile
 
-      - name: Run linter
+      - name: Lint
         run: yarn lint
 
-      - name: Run type check
+      - name: Type check
         run: yarn type-check
 
-      - name: Run tests
+      - name: Formatting
+        run: yarn format:check
+
+      - name: Tests
         run: yarn test
 
-      - name: Build project
+      - name: Build
         run: yarn build
-
-  deploy:
-    needs: test
-    runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main'
-
-    steps:
-      - name: Deploy to Vercel
-        run: echo "Auto-deploy via Vercel GitHub integration"

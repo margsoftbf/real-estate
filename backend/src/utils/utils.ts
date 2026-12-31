@@ -1,52 +1,20 @@
-export const getEnumValues = <T extends Record<string, string>>(
-  enumObject: T,
-): [string, ...string[]] => {
-  const [value, ...rest] = Object.values(enumObject);
-  return [value, ...rest];
-};
+const RANDOM_STRING_CHARACTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 
-export const generateRandomString = (length: number = 7): string => {
-  const characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
-  let result = '';
-  for (let i = 0; i < length; i++) {
-    result += characters.charAt(Math.floor(Math.random() * characters.length));
-  }
-  return result;
-};
+export const generateRandomString = (length: number = 7): string =>
+  Array.from({ length }, () =>
+    RANDOM_STRING_CHARACTERS.charAt(
+      Math.floor(Math.random() * RANDOM_STRING_CHARACTERS.length),
+    ),
+  ).join('');
 
-export interface PaginationParams {
-  page?: number;
-  limit?: number;
-}
+const MAX_SLUG_TEXT_LENGTH = 50;
 
-export const getPaginationParams = (
-  page: number = 1,
-  limit: number = 10,
-): { skip: number; take: number; page: number; limit: number } => {
-  const normalizedPage = Math.max(1, page);
-  const normalizedLimit = Math.min(100, Math.max(1, limit));
-
-  return {
-    skip: (normalizedPage - 1) * normalizedLimit,
-    take: normalizedLimit,
-    page: normalizedPage,
-    limit: normalizedLimit,
-  };
-};
-
-export const createPaginationMeta = (
-  total: number,
-  page: number,
-  limit: number,
-) => {
-  const totalPages = Math.ceil(total / limit);
-
-  return {
-    page,
-    limit,
-    total,
-    totalPages,
-    hasNext: page < totalPages,
-    hasPrev: page > 1,
-  };
-};
+export const slugify = (text: string): string =>
+  text
+    .slice(0, MAX_SLUG_TEXT_LENGTH)
+    .toLowerCase()
+    .normalize('NFD')
+    .replaceAll(/\p{M}/gu, '')
+    .replaceAll('ł', 'l')
+    .replaceAll(/[^a-z0-9]+/g, '-')
+    .replaceAll(/^-|-$/g, '');

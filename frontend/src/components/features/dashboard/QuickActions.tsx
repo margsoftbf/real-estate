@@ -39,11 +39,13 @@ export const QuickActions = () => {
           </div>
         </Link>
 
-        <div className="p-4 border rounded-lg bg-gray-50 opacity-60">
-          <DocumentOutline className="w-8 h-8 text-gray-400 mb-2" />
-          <h3 className="font-medium text-gray-500">Analytics</h3>
-          <p className="text-sm text-gray-400">Coming soon</p>
-        </div>
+        <Link href="/landlord/applications" className="group">
+          <div className="p-4 border rounded-lg hover:bg-yellow-50 hover:border-yellow-300 transition-colors">
+            <DocumentOutline className="w-8 h-8 text-yellow-600 mb-2" />
+            <h3 className="font-medium text-gray-900">Applications</h3>
+            <p className="text-sm text-gray-500">Accept or reject applicants</p>
+          </div>
+        </Link>
       </div>
     </div>
   );

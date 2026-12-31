@@ -1,30 +1,26 @@
-import {
-  BadRequestException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { Application, ApplicationStatus } from '../entities/application.entity';
 import { ApplicationsPublicCreateDto } from './dto/applications-public-create.dto';
 import { Property } from '../../properties/entities/property.entity';
-import { generateRandomString } from '../../../utils/utils';
+import { ApplicationCreatedDto } from '../application-created.dto';
+import { ApplicationSubmissionService } from '../application-submission.service';
 import { ExceptionConstants } from '../../../exceptions/exceptions.constants';
 
 @Injectable()
 export class ApplicationsPublicService {
   constructor(
-    @InjectRepository(Application)
-    private applicationsRepository: Repository<Application>,
     @InjectRepository(Property)
     private propertiesRepository: Repository<Property>,
+    private applicationSubmission: ApplicationSubmissionService,
   ) {}
 
-  async create(
-    createApplicationDto: ApplicationsPublicCreateDto,
-  ): Promise<Application> {
+  async create({
+    propertySlug,
+    ...application
+  }: ApplicationsPublicCreateDto): Promise<ApplicationCreatedDto> {
     const property = await this.propertiesRepository.findOne({
-      where: { slug: createApplicationDto.propertySlug },
+      where: { slug: propertySlug, isActive: true },
     });
 
     if (!property) {
@@ -33,41 +29,10 @@ export class ApplicationsPublicService {
       );
     }
 
-    if (!property.isActive) {
-      throw new BadRequestException(
-        ExceptionConstants.ApplicationsErrors.applicationPropertyNotAvailable,
-      );
-    }
-
-    const existingApplication = await this.applicationsRepository.findOne({
-      where: {
-        property: { id: property.id },
-        applicantEmail: createApplicationDto.applicantEmail,
-        status: ApplicationStatus.PENDING,
-      },
-    });
-
-    if (existingApplication) {
-      throw new BadRequestException(
-        ExceptionConstants.ApplicationsErrors.applicationAlreadyExists,
-      );
-    }
-
-    const applicantName = createApplicationDto.applicantName
-      .toLowerCase()
-      .replaceAll(/\s+/g, '-');
-    const slug = `${applicantName}-${property.slug}-${generateRandomString(6)}`;
-
-    const application = this.applicationsRepository.create({
-      ...createApplicationDto,
-      slug,
+    return this.applicationSubmission.submit({
+      ...application,
       property,
       applicant: null,
-      preferredMoveInDate: createApplicationDto.preferredMoveInDate
-        ? new Date(createApplicationDto.preferredMoveInDate)
-        : null,
     });
-
-    return this.applicationsRepository.save(application);
   }
 }

@@ -6,21 +6,21 @@ import propertySell from '@/assets/icons-picture/property-sell.png';
 import propertyReturn from '@/assets/icons-picture/property-return.png';
 import NewWayHeader from './NewWay/NewWayHeader';
 
-const stats = [
+const steps = [
   {
     icon: propertyReturn,
-    value: '7.4%',
-    label: 'Property Return Rate',
+    value: 'Search',
+    label: 'Filter by price, city and features',
   },
   {
     icon: propertySell,
-    value: '3,856',
-    label: 'Property in Sell & Rent',
+    value: 'List',
+    label: 'Publish a home with photos',
   },
   {
     icon: dailyCompleted,
-    value: '2,540',
-    label: 'Daily Completed Transactions',
+    value: 'Apply',
+    label: 'Send an application to the owner',
   },
 ];
 
@@ -39,22 +39,22 @@ const NewWay = () => {
             <NewWayHeader />
             <div className="w-fit mx-auto lg:w-full lg:mx-0">
               <div className="flex flex-col lg:flex-row lg:justify-between gap-y-8 lg:gap-x-8">
-                {stats.map((stat, index) => (
+                {steps.map((step) => (
                   <div
-                    key={index}
+                    key={step.value}
                     className="flex items-center lg:flex-col lg:justify-center lg:text-center gap-4"
                   >
                     <Image
-                      src={stat.icon}
-                      alt={stat.label}
+                      src={step.icon}
+                      alt={step.label}
                       width={64}
                       height={64}
                     />
                     <div>
                       <p className="font-bold text-2xl text-secondary-violet">
-                        {stat.value}
+                        {step.value}
                       </p>
-                      <p className="text-sm text-gray-500">{stat.label}</p>
+                      <p className="text-sm text-gray-500">{step.label}</p>
                     </div>
                   </div>
                 ))}

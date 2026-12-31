@@ -1,10 +1,11 @@
-import React from 'react';
+import Link from 'next/link';
 
 interface TabContentProps {
   content: {
     title: string;
     description: string;
     button: string;
+    href: string;
   };
 }
 
@@ -17,9 +18,12 @@ const TabContent = ({ content }: TabContentProps) => {
       <p className="text-gray-500 mb-6 text-sm lg:text-lg lg:py-3">
         {content.description}
       </p>
-      <button className="w-full bg-primary-violet-dark text-white font-semibold py-3 rounded-lg transition hover:bg-primary-violet/90 md:w-auto md:px-8 cursor-pointer">
+      <Link
+        href={content.href}
+        className="inline-block text-center w-full bg-primary-violet-dark text-white font-semibold py-3 rounded-lg transition hover:bg-primary-violet/90 md:w-auto md:px-8 cursor-pointer"
+      >
         {content.button}
-      </button>
+      </Link>
     </div>
   );
 };

@@ -3,6 +3,7 @@ import {
   CreateDateColumn,
   DeleteDateColumn,
   Entity,
+  Index,
   ManyToOne,
   PrimaryGeneratedColumn,
   UpdateDateColumn,
@@ -42,7 +43,7 @@ export interface PropertyFeatures {
   washerDryer?: boolean;
   internet?: boolean;
   cable?: boolean;
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 export interface PropertyPriceHistory {
@@ -50,6 +51,8 @@ export interface PropertyPriceHistory {
   date: Date;
   reason?: string;
 }
+
+export const MAX_PRICE = 99_999_999.99;
 
 @Entity('properties')
 export class Property {
@@ -59,6 +62,7 @@ export class Property {
   @Column('varchar', { unique: true })
   slug: string;
 
+  @Index()
   @ManyToOne(() => User, (user) => user.properties)
   owner: User;
 
@@ -101,11 +105,17 @@ export class Property {
   @Column('boolean', { default: true })
   isActive: boolean;
 
+  @Column('varchar', { length: 500, nullable: true })
+  blockReason: string | null;
+
   @Column('enum', {
     enum: PropertyAvailabilityStatus,
     default: PropertyAvailabilityStatus.AVAILABLE,
   })
   availabilityStatus: PropertyAvailabilityStatus;
+
+  @Column('timestamp with time zone', { nullable: true })
+  publishedAt: Date | null;
 
   @CreateDateColumn({ type: 'timestamp with time zone' })
   createdAt: Date;

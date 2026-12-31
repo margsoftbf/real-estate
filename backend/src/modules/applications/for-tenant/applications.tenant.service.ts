@@ -1,10 +1,11 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, SelectQueryBuilder } from 'typeorm';
 import {
   FilterOperator,
   paginate,
@@ -19,7 +20,8 @@ import {
 } from './dto/applications-tenant-read-many.response.dto';
 import { PropertyPublicService } from '../../properties/for-public/property.public.service';
 import { UsersUserService } from '../../users/for-user/users.user.service';
-import { generateRandomString } from '../../../utils/utils';
+import { ApplicationCreatedDto } from '../application-created.dto';
+import { ApplicationSubmissionService } from '../application-submission.service';
 import { ExceptionConstants } from '../../../exceptions/exceptions.constants';
 
 export const applicationsTenantPaginateConfig: PaginateConfig<Application> = {
@@ -43,15 +45,15 @@ export class ApplicationsTenantService {
     private applicationsRepository: Repository<Application>,
     private propertyPublicService: PropertyPublicService,
     private usersUserService: UsersUserService,
+    private applicationSubmission: ApplicationSubmissionService,
   ) {}
 
   async create(
-    createApplicationDto: ApplicationsTenantCreateDto,
+    { propertySlug, ...application }: ApplicationsTenantCreateDto,
     userId: string,
-  ): Promise<Application> {
-    const property = await this.propertyPublicService.findEntityBySlug(
-      createApplicationDto.propertySlug,
-    );
+  ): Promise<ApplicationCreatedDto> {
+    const property =
+      await this.propertyPublicService.findEntityBySlug(propertySlug);
 
     if (!property) {
       throw new NotFoundException(
@@ -59,82 +61,91 @@ export class ApplicationsTenantService {
       );
     }
 
-    const existingApplication = await this.applicationsRepository.findOne({
-      where: {
-        property: { id: property.id },
-        applicant: { id: userId },
-        status: ApplicationStatus.PENDING,
-      },
-    });
-
-    if (existingApplication) {
+    if (await this.propertyPublicService.isOwnedBy(property.id, userId)) {
       throw new BadRequestException(
-        ExceptionConstants.ApplicationsErrors.applicationAlreadyExists,
+        ExceptionConstants.ApplicationsErrors.ownProperty,
       );
     }
 
     const applicant = await this.usersUserService.findById(userId);
 
-    const applicantName =
-      `${applicant?.firstName || ''}-${applicant?.lastName || ''}`
-        .toLowerCase()
-        .replaceAll(/\s+/g, '-');
-    const slug = `${applicantName}-${property.slug}-${generateRandomString(6)}`;
+    if (!applicant) {
+      throw new NotFoundException(ExceptionConstants.UsersErrors.userNotFound);
+    }
 
-    const application = this.applicationsRepository.create({
-      ...createApplicationDto,
-      slug,
+    const applicantName =
+      [applicant.firstName, applicant.lastName].filter(Boolean).join(' ') ||
+      applicant.email;
+
+    return this.applicationSubmission.submit({
+      ...application,
       property,
       applicant,
-      applicantName: `${applicant?.firstName} ${applicant?.lastName}`,
-      applicantEmail: applicant?.email,
-      applicantPhone: applicant?.phoneNumber,
-      preferredMoveInDate: createApplicationDto.preferredMoveInDate
-        ? new Date(createApplicationDto.preferredMoveInDate)
-        : null,
+      applicantName,
+      applicantEmail: applicant.email,
+      applicantPhone: applicant.phoneNumber,
     });
+  }
 
-    return this.applicationsRepository.save(application);
+  async withdraw(slug: string, userId: string): Promise<void> {
+    const ownApplication = { slug, applicant: { id: userId } };
+    const { affected } = await this.applicationsRepository.update(
+      { ...ownApplication, status: ApplicationStatus.PENDING },
+      { status: ApplicationStatus.WITHDRAWN },
+    );
+
+    if (affected) {
+      return;
+    }
+
+    if (await this.applicationsRepository.existsBy(ownApplication)) {
+      throw new ConflictException(
+        ExceptionConstants.ApplicationsErrors.applicationNotPending,
+      );
+    }
+
+    throw new NotFoundException(
+      ExceptionConstants.ApplicationsErrors.applicationNotFound,
+    );
   }
 
   async findMyApplications(
     query: PaginateQuery,
     userId: string,
   ): Promise<ApplicationsTenantReadManyResponseDto> {
-    const queryBuilder = this.applicationsRepository
-      .createQueryBuilder('application')
-      .leftJoin('application.property', 'property')
-      .leftJoin('property.owner', 'owner')
-      .leftJoin('application.applicant', 'applicant')
-      .where('applicant.id = :userId', { userId });
-
-    const paginatedResult = await paginate(
+    return this.paginateApplications(
       query,
-      queryBuilder,
-      applicationsTenantPaginateConfig,
+      this.createTenantQueryBuilder(userId),
     );
-
-    return {
-      data: this.mapApplicationsToDto(paginatedResult.data),
-      meta: paginatedResult.meta,
-      links: paginatedResult.links,
-    };
   }
 
   async findMyRentals(
     query: PaginateQuery,
     userId: string,
   ): Promise<ApplicationsTenantReadManyResponseDto> {
-    const queryBuilder = this.applicationsRepository
+    const queryBuilder = this.createTenantQueryBuilder(userId).andWhere(
+      'application.status = :status',
+      { status: ApplicationStatus.ACCEPTED },
+    );
+
+    return this.paginateApplications(query, queryBuilder);
+  }
+
+  private createTenantQueryBuilder(
+    userId: string,
+  ): SelectQueryBuilder<Application> {
+    return this.applicationsRepository
       .createQueryBuilder('application')
-      .leftJoin('application.property', 'property')
+      .innerJoin('application.property', 'property')
       .leftJoin('property.owner', 'owner')
       .leftJoin('application.applicant', 'applicant')
-      .where('applicant.id = :userId', { userId })
-      .andWhere('application.status = :status', {
-        status: ApplicationStatus.ACCEPTED,
-      });
+      .where('applicant.id = :userId', { userId });
+  }
 
+  private async paginateApplications(
+    query: PaginateQuery,
+    queryBuilder: SelectQueryBuilder<Application>,
+  ): Promise<ApplicationsTenantReadManyResponseDto> {
     const paginatedResult = await paginate(
       query,
       queryBuilder,
@@ -157,7 +168,6 @@ export class ApplicationsTenantService {
       message: app.message,
       proposedRent: app.proposedRent,
       preferredMoveInDate: app.preferredMoveInDate,
-      landlordNotes: app.landlordNotes,
       isCurrentRenter: app.isCurrentRenter,
       createdAt: app.createdAt,
       updatedAt: app.updatedAt,
@@ -167,6 +177,7 @@ export class ApplicationsTenantService {
         city: app.property.city,
         country: app.property.country,
         price: app.property.price,
+        isActive: app.property.isActive,
         photos: app.property.photos,
       },
       landlord: app.property.owner

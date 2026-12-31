@@ -1,3 +1,4 @@
+import { ObjectLiteral, SelectQueryBuilder } from 'typeorm';
 import { User, UserRole } from '../src/modules/users/entities/user.entity';
 import {
   Property,
@@ -29,6 +30,7 @@ export const createMockUser = (overrides?: Partial<User>): User => {
     marketingConsent: false,
     isActive: true,
     lastLoginAt: new Date('2025-01-01T12:00:00Z'),
+    passwordChangedAt: null,
     createdAt: new Date('2025-01-01T00:00:00Z'),
     updatedAt: new Date('2025-01-01T12:00:00Z'),
     deletedAt: null,
@@ -72,6 +74,8 @@ export const createAdminUser = (overrides?: Partial<User>): User => {
 
 export const createMockProperty = (overrides?: Partial<Property>): Property => {
   return {
+    blockReason: null,
+    publishedAt: new Date('2025-01-01T00:00:00Z'),
     id: '550e8400-e29b-41d4-a716-446655440000',
     slug: 'test-property-slug',
     owner: createLandlordUser(),
@@ -108,25 +112,6 @@ export const createMockProperty = (overrides?: Partial<Property>): Property => {
   };
 };
 
-export const createMockPropertyForSale = (
-  overrides?: Partial<Property>,
-): Property => {
-  return createMockProperty({
-    type: PropertyType.SELL,
-    price: 450_000,
-    title: 'Test House for Sale',
-    features: {
-      bedrooms: 3,
-      bathrooms: 2,
-      area: 120,
-      homeType: 'house' as const,
-      garden: true,
-      garage: true,
-    },
-    ...overrides,
-  });
-};
-
 export const createMockApplication = (
   overrides?: Partial<Application>,
 ): Application => {
@@ -150,31 +135,17 @@ export const createMockApplication = (
     ...overrides,
   };
 };
-
-// Query Builder Mock Helpers - Simple and type-safe approach
-export const createMockQueryBuilder = (config?: {
-  getOne?: any;
-  getMany?: any[];
-}) => {
-  const mockBuilder = {
+const createMockQueryBuilder = <Entity extends ObjectLiteral>(result: {
+  getOne?: Entity | null;
+  getMany?: Entity[];
+}) =>
+  ({
     where: jest.fn().mockReturnThis(),
     leftJoinAndSelect: jest.fn().mockReturnThis(),
     andWhere: jest.fn().mockReturnThis(),
-    getOne: jest.fn().mockResolvedValue(config?.getOne ?? null),
-    getMany: jest.fn().mockResolvedValue(config?.getMany ?? []),
-  };
-
-  return mockBuilder as any;
-};
+    getOne: jest.fn().mockResolvedValue(result.getOne ?? null),
+    getMany: jest.fn().mockResolvedValue(result.getMany ?? []),
+  }) as unknown as SelectQueryBuilder<Entity>;
 
 export const createPropertyQueryBuilder = (property?: Property | null) =>
   createMockQueryBuilder({ getOne: property });
-
-export const createApplicationQueryBuilder = (
-  applications?: Application | Application[] | null,
-) => {
-  if (Array.isArray(applications)) {
-    return createMockQueryBuilder({ getMany: applications });
-  }
-  return createMockQueryBuilder({ getOne: applications });
-};

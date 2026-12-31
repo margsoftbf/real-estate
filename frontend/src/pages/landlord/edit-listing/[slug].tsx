@@ -2,12 +2,19 @@ import React from 'react';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
 import AppLayout from '@/components/layout/AppLayout';
-import { useUser } from '@/hooks/auth/useUser';
+import { useLandlordPage } from '@/hooks/auth/useLandlordPage';
 import LoadingState from '@/components/shared/LoadingState';
 import ErrorState from '@/components/shared/ErrorState';
 import { ButtonLoading } from '@/components/ui/Loading';
 import Button from '@/components/ui/Button/Button';
+import PropertyHistory from '@/components/features/property-history/PropertyHistory';
 import { useEditListing } from '@/hooks/landlord/listing/useEditListing';
+import { PropertyType } from '@/types/properties';
+import {
+  propertiesLandlordApi,
+  PropertyLandlordDto,
+} from '@/lib/properties/for-landlord/api';
+import { propertyQueryKeys } from '@/lib/properties/query-keys';
 import {
   BasicInformationSection,
   PropertyPhotosSection,
@@ -15,17 +22,41 @@ import {
   ListingSettingsSection,
   EditListingInformationSection,
   PriceChangeSection,
+  BlockedListingNotice,
 } from '@/components/landlord/AddListing';
+
+const getPublishingBlocker = ({
+  blockReason,
+  availabilityStatus,
+  type,
+}: PropertyLandlordDto) => {
+  if (blockReason) {
+    return 'You can publish this listing after an administrator unblocks it.';
+  }
+
+  if (availabilityStatus === 'rented') {
+    return type === PropertyType.SELL
+      ? 'This home is sold. To publish it again, cancel the sale on the Applications page.'
+      : 'This home is rented. To publish it again, end the rental on the Applications page.';
+  }
+};
 
 const EditListingPage = () => {
   const router = useRouter();
   const { slug } = router.query;
-  const { data: userInfo, isLoading: userLoading } = useUser();
+  const {
+    landlord: userInfo,
+    isLoading: userLoading,
+    isError: isUserError,
+    refetch: refetchUser,
+  } = useLandlordPage();
 
   const {
     formData,
     validationErrors,
     isSubmitting,
+    isUploadingPhotos,
+    photoUploadErrors,
     isLoading,
     property,
     error,
@@ -36,6 +67,7 @@ const EditListingPage = () => {
     handlePhoto,
     addPhoto,
     removePhoto,
+    uploadPhotos,
     handlePriceChange,
 
     handleSubmit,
@@ -45,7 +77,13 @@ const EditListingPage = () => {
     return <LoadingState />;
   }
 
-  if (!userInfo || userInfo.role !== 'landlord') {
+  if (isUserError) {
+    return (
+      <ErrorState error="Failed to load your account." onRetry={refetchUser} />
+    );
+  }
+
+  if (!userInfo) {
     return null;
   }
 
@@ -74,6 +112,10 @@ const EditListingPage = () => {
           </p>
         </div>
 
+        {property.blockReason && (
+          <BlockedListingNotice reason={property.blockReason} />
+        )}
+
         <form onSubmit={handleSubmit} className="space-y-8" noValidate>
           <BasicInformationSection
             formData={formData}
@@ -92,6 +134,9 @@ const EditListingPage = () => {
             onPhotoChange={handlePhoto}
             onAddPhoto={addPhoto}
             onRemovePhoto={removePhoto}
+            isUploading={isUploadingPhotos}
+            uploadErrors={photoUploadErrors}
+            onUploadPhotos={uploadPhotos}
           />
 
           <PropertyFeaturesSection
@@ -105,6 +150,7 @@ const EditListingPage = () => {
           <ListingSettingsSection
             isPopular={formData.isPopular || false}
             isActive={formData.isActive !== false}
+            publishingBlocker={getPublishingBlocker(property)}
             onIsPopularChange={(value) => handleChange('isPopular', value)}
             onIsActiveChange={(value) => handleChange('isActive', value)}
           />
@@ -118,7 +164,7 @@ const EditListingPage = () => {
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={isSubmitting}>
+            <Button type="submit" disabled={isSubmitting || isUploadingPhotos}>
               {isSubmitting ? (
                 <div className="flex items-center space-x-2">
                   <ButtonLoading />
@@ -130,6 +176,19 @@ const EditListingPage = () => {
             </Button>
           </div>
         </form>
+
+        <section
+          aria-labelledby="listing-history"
+          className="mt-8 bg-white rounded-lg shadow-sm border p-6"
+        >
+          <h2 id="listing-history" className="text-xl font-semibold mb-6">
+            Change History
+          </h2>
+          <PropertyHistory
+            queryKey={propertyQueryKeys.landlord.history(property.slug)}
+            loadHistory={() => propertiesLandlordApi.findHistory(property.slug)}
+          />
+        </section>
       </div>
     </AppLayout>
   );

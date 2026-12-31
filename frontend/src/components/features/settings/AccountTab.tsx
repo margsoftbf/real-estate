@@ -1,35 +1,38 @@
-import React from 'react';
 import EditableInput from '@/components/common/EditableInput';
+import Switch from '@/components/ui/Switch/Switch';
 
 interface AccountTabProps {
-  formData: {
-    email: string;
-  };
-  onInputChange: (field: string, value: string) => void;
+  email: string;
+  marketingConsent: boolean;
+  onMarketingConsentChange: (isAccepted: boolean) => void;
 }
 
-const AccountTab: React.FC<AccountTabProps> = ({ formData, onInputChange }) => {
-  return (
-    <div className="space-y-6">
-      <h3 className="text-body-lg font-bold text-primary-black">
-        My Account{' '}
-        <span className="text-body-sm text-primary-black/50">
-          (Nothing here yet)
-        </span>
-      </h3>
-      <div>
-        <EditableInput
-          fieldName="email"
-          label="Email"
-          placeholder="Enter email address"
-          type="email"
-          value={formData.email}
-          disabled
-          onChange={(e) => onInputChange('email', e.target.value)}
-        />
-      </div>
+const AccountTab = ({
+  email,
+  marketingConsent,
+  onMarketingConsentChange,
+}: AccountTabProps) => (
+  <div className="space-y-6">
+    <h2 className="text-body-lg font-bold text-primary-black">My Account</h2>
+    <EditableInput
+      fieldName="email"
+      label="Email"
+      placeholder=""
+      type="email"
+      value={email}
+      disabled
+    />
+    <div className="flex items-center justify-between">
+      <span className="text-sm text-gray-700">
+        Send me marketing emails and updates
+      </span>
+      <Switch
+        checked={marketingConsent}
+        onCheckedChange={onMarketingConsentChange}
+        aria-label="Send me marketing emails and updates"
+      />
     </div>
-  );
-};
+  </div>
+);
 
 export default AccountTab;

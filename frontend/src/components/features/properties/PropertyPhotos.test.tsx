@@ -105,8 +105,6 @@ describe('PropertyPhotos', () => {
 
     const viewPhotosButton = screen.getByText('3 photos');
     fireEvent.click(viewPhotosButton);
-
-    // Should be called only once from button click, not from container click
     expect(mockOnOpenPhotoModal).toHaveBeenCalledTimes(1);
   });
 
@@ -192,7 +190,6 @@ describe('PropertyPhotos', () => {
 
     const button = screen.getByText('3 photos');
     expect(button).toBeInTheDocument();
-    // The icon is part of the button component
   });
 
   it('handles empty photos array', () => {
@@ -232,9 +229,7 @@ describe('PropertyPhotos', () => {
     );
 
     const image = screen.getByTestId('photo-container');
-    // Next.js Image component doesn't render alt in tests, so we check it contains the container
     expect(image).toBeInTheDocument();
-    // The src would be set by Next.js Image component
   });
 
   it('has hover effects on photo container', () => {

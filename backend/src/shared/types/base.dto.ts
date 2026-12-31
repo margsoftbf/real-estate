@@ -1,18 +1,18 @@
-export interface PaginationMeta {
+export class PaginationMeta {
   itemCount?: number;
   totalItems?: number;
   itemsPerPage: number;
   totalPages?: number;
   currentPage?: number;
-  sortBy?: any;
-  searchBy?: any;
+  sortBy?: unknown;
+  searchBy?: unknown;
   search?: string;
   select?: string[];
-  filter?: any;
+  filter?: unknown;
   cursor?: string;
 }
 
-export interface PaginationLinks {
+export class PaginationLinks {
   first?: string;
   previous?: string;
   current: string;
@@ -20,11 +20,7 @@ export interface PaginationLinks {
   last?: string;
 }
 
-export class BasePaginatedResponse<T> {
-  data: T[];
+export class PaginatedResponse {
   meta: PaginationMeta;
   links: PaginationLinks;
 }
-
-export type GetDtoExcept<T, K extends keyof T> = Omit<T, K>;
-export type UpdateDto<T, K extends keyof T = never> = Partial<Omit<T, K>>;

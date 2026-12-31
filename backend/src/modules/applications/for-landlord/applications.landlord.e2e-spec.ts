@@ -1,9 +1,12 @@
+import { NextFunction, Request, Response } from 'express';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   INestApplication,
   NotFoundException,
   ValidationPipe,
 } from '@nestjs/common';
+import { ThrottlerModule } from '@nestjs/throttler';
+import { throttlerConfig } from '../../../config/throttler.config';
 import * as request from 'supertest';
 import { ApplicationStatus } from '../entities/application.entity';
 import { ApplicationsLandlordController } from './applications.landlord.controller';
@@ -29,6 +32,7 @@ describe('ApplicationsLandlordController (e2e)', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
+      imports: [ThrottlerModule.forRoot(throttlerConfig)],
       controllers: [ApplicationsLandlordController],
       providers: [
         {
@@ -52,14 +56,17 @@ describe('ApplicationsLandlordController (e2e)', () => {
 
     app.useGlobalPipes(new ValidationPipe());
 
-    app.use('/landlord/applications', (req, res, next) => {
-      if (req.headers.user) {
-        req.user = JSON.parse(req.headers.user as string);
-      }
-      next();
-    });
+    app.use(
+      '/landlord/applications',
+      (req: Request, _res: Response, next: NextFunction) => {
+        if (req.headers.user) {
+          req.user = JSON.parse(req.headers.user as string);
+        }
+        next();
+      },
+    );
 
-    await app.init();
+    await app.listen(0, '127.0.0.1');
 
     applicationsLandlordService = module.get(ApplicationsLandlordService);
   });
@@ -93,7 +100,6 @@ describe('ApplicationsLandlordController (e2e)', () => {
       expect(response.body.data).toHaveLength(1);
       expect(response.body.data[0]).toEqual(
         expect.objectContaining({
-          id: mockApplication.id,
           slug: mockApplication.slug,
           status: mockApplication.status,
           applicantName: mockApplication.applicantName,
@@ -145,7 +151,6 @@ describe('ApplicationsLandlordController (e2e)', () => {
 
       expect(response.body.data).toEqual([
         expect.objectContaining({
-          id: mockAcceptedApplication.id,
           slug: mockAcceptedApplication.slug,
           status: mockAcceptedApplication.status,
           applicantName: mockAcceptedApplication.applicantName,
@@ -178,7 +183,6 @@ describe('ApplicationsLandlordController (e2e)', () => {
 
       expect(response.body).toEqual(
         expect.objectContaining({
-          id: mockApplication.id,
           slug: mockApplication.slug,
           status: mockApplication.status,
           applicantName: mockApplication.applicantName,

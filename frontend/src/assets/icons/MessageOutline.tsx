@@ -4,7 +4,10 @@ interface MessageOutlineProps extends SVGProps<SVGSVGElement> {
   stroke?: string;
 }
 
-const MessageOutline = ({ stroke = '#000929', ...props }: MessageOutlineProps) => (
+const MessageOutline = ({
+  stroke = '#000929',
+  ...props
+}: MessageOutlineProps) => (
   <svg
     width="24"
     height="24"

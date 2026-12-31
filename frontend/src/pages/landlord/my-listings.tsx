@@ -1,9 +1,9 @@
 import React from 'react';
 import Head from 'next/head';
 import AppLayout from '@/components/layout/AppLayout';
-import { useUser } from '@/hooks/auth/useUser';
+import { useLandlordPage } from '@/hooks/auth/useLandlordPage';
 import { useMyListings } from '@/hooks/landlord/useMyListings';
-import { Filters } from '@/types/landlord/filters';
+import ErrorState from '@/components/shared/ErrorState';
 import LoadingState from '@/components/shared/LoadingState';
 import FilterModal from '@/components/shared/FilterModal';
 import ConfirmDialog from '@/components/shared/ConfirmDialog';
@@ -13,7 +13,12 @@ import PropertyTypeTabs from '@/components/features/landlord/PropertyTypeTabs';
 import PropertyListContainer from '@/components/features/landlord/PropertyListContainer';
 
 const MyListingsPage = () => {
-  const { data: userInfo, isLoading: userLoading } = useUser();
+  const {
+    landlord: userInfo,
+    isLoading: userLoading,
+    isError: isUserError,
+    refetch: refetchUser,
+  } = useLandlordPage();
   const {
     properties,
     isLoading,
@@ -30,8 +35,8 @@ const MyListingsPage = () => {
     showFilters,
     setShowFilters,
     filters,
-    setFilters,
-    handleClearFilters,
+    applyFilters,
+    isFiltered,
     deleteDialog,
     openDeleteDialog,
     closeDeleteDialog,
@@ -39,14 +44,19 @@ const MyListingsPage = () => {
     handleSearch,
     refetch,
     setCurrentPage,
-    formatPrice,
   } = useMyListings();
 
   if (userLoading) {
     return <LoadingState />;
   }
 
-  if (!userInfo || userInfo.role !== 'landlord') {
+  if (isUserError) {
+    return (
+      <ErrorState error="Failed to load your account." onRetry={refetchUser} />
+    );
+  }
+
+  if (!userInfo) {
     return null;
   }
 
@@ -81,10 +91,9 @@ const MyListingsPage = () => {
           error={error}
           currentPage={currentPage}
           totalPages={totalPages}
-          searchQuery={searchQuery}
+          isFiltered={isFiltered}
           onDeleteProperty={openDeleteDialog}
           onPageChange={setCurrentPage}
-          formatPrice={formatPrice}
           onRetry={refetch}
         />
 
@@ -92,14 +101,7 @@ const MyListingsPage = () => {
           isOpen={showFilters}
           onClose={() => setShowFilters(false)}
           filters={filters}
-          onApplyFilters={(appliedFilters) => {
-            setFilters(appliedFilters as Filters);
-            setShowFilters(false);
-          }}
-          onClearFilters={() => {
-            handleClearFilters();
-            setShowFilters(false);
-          }}
+          onApplyFilters={applyFilters}
         />
 
         <ConfirmDialog

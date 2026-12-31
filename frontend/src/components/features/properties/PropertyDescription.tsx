@@ -7,7 +7,7 @@ const PropertyDescription = ({ description }: PropertyDescriptionProps) => {
   return (
     <>
       {description && (
-        <div className="my-6">
+        <div className="mb-6">
           <h2 className="text-xl font-semibold text-primary-black mb-2">
             About this home
           </h2>

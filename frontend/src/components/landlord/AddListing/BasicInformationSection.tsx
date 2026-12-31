@@ -20,7 +20,10 @@ interface BasicInformationSectionProps {
   formData: FormData;
   validationErrors: Record<string, string>;
   onInputChange: (field: string, value: string | number) => void;
-  onCitySelect: (city: string, coordinates?: { lat: number; lng: number }) => void;
+  onCitySelect: (
+    city: string,
+    coordinates?: { lat: number; lng: number }
+  ) => void;
 }
 
 const BasicInformationSection: React.FC<BasicInformationSectionProps> = ({
@@ -43,7 +46,9 @@ const BasicInformationSection: React.FC<BasicInformationSectionProps> = ({
           label="Property Type *"
           options={propertyTypeOptions}
           value={formData.type || PropertyType.RENT}
-          onChange={(e) => onInputChange('type', e.target.value as PropertyType)}
+          onChange={(e) =>
+            onInputChange('type', e.target.value as PropertyType)
+          }
           error={validationErrors.type}
         />
 
@@ -68,7 +73,6 @@ const BasicInformationSection: React.FC<BasicInformationSectionProps> = ({
         />
 
         <EditableCitySearch
-          fieldName="city"
           label="City"
           placeholder="Search for a city..."
           value={formData.city || ''}

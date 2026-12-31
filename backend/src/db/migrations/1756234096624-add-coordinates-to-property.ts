@@ -1,8 +1,6 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
-export class AddCoordinatesToProperty1756234096624
-  implements MigrationInterface
-{
+export class AddCoordinatesToProperty1756234096624 implements MigrationInterface {
   name = 'AddCoordinatesToProperty1756234096624';
 
   public async up(queryRunner: QueryRunner): Promise<void> {

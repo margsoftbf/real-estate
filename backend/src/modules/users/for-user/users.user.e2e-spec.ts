@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { INestApplication } from '@nestjs/common';
+import { ExecutionContext, INestApplication } from '@nestjs/common';
 import * as request from 'supertest';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -45,7 +45,7 @@ describe('UsersUserController (e2e)', () => {
     })
       .overrideGuard(JwtAuthGuard)
       .useValue({
-        canActivate: (context) => {
+        canActivate: (context: ExecutionContext) => {
           const request = context.switchToHttp().getRequest();
           request.user = mockUser;
           return true;
@@ -54,13 +54,13 @@ describe('UsersUserController (e2e)', () => {
       .compile();
 
     app = module.createNestApplication();
-    await app.init();
+    await app.listen(0, '127.0.0.1');
 
     userRepository = module.get(getRepositoryToken(User));
     _jwtService = module.get(JwtService);
   });
 
-  afterAll(async () => {
+  afterEach(async () => {
     await app.close();
   });
 
@@ -114,7 +114,11 @@ describe('UsersUserController (e2e)', () => {
       userRepository.findOne
         .mockResolvedValueOnce(mockUser)
         .mockResolvedValueOnce(updatedUser);
-      userRepository.update.mockResolvedValue({} as any);
+      userRepository.update.mockResolvedValue({
+        affected: 1,
+        raw: [],
+        generatedMaps: [],
+      });
 
       const response = await request(app.getHttpServer())
         .patch('/users/userinfo')

@@ -45,7 +45,10 @@ const PropertyTypeTabs = ({
   return (
     <div className="bg-white rounded-lg shadow-sm border">
       <div className="px-4 md:px-6 py-4">
-        <nav className="flex flex-col md:flex-row space-x-2 md:space-x-8">
+        <nav
+          aria-label="Listing type"
+          className="flex flex-col md:flex-row space-x-2 md:space-x-8"
+        >
           {(['all', PropertyType.RENT, PropertyType.SELL] as const).map(
             (tab) => {
               const isActive = activeTab === tab;

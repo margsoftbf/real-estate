@@ -1,11 +1,12 @@
 import React from 'react';
-import Image from 'next/image';
+import PropertyImage from '@/components/shared/PropertyImage';
 import Link from 'next/link';
-import { PropertyPublicDto } from '@/types/properties';
+import { PropertyPublicListItemDto } from '@/types/properties';
 import Button from '@/components/ui/Button/Button';
+import { formatPrice } from '@/utils/formatPrice';
 
 interface SimilarPropertiesProps {
-  similarProperties: PropertyPublicDto[];
+  similarProperties: PropertyPublicListItemDto[];
   currentPropertyType: 'rent' | 'sell';
 }
 
@@ -21,7 +22,7 @@ const SimilarProperties = ({
         Similar listings
       </h2>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {similarProperties.slice(0, 3).map((similarProperty) => (
+        {similarProperties.map((similarProperty) => (
           <Link
             key={similarProperty.slug}
             href={`/properties/${similarProperty.slug}`}
@@ -29,7 +30,7 @@ const SimilarProperties = ({
             <div className="bg-white border border-gray-200 rounded-lg overflow-hidden hover:shadow-md transition-shadow cursor-pointer">
               {similarProperty.photos?.[0] && (
                 <div className="relative h-32">
-                  <Image
+                  <PropertyImage
                     src={similarProperty.photos[0]}
                     alt={similarProperty.title || 'Similar property'}
                     fill
@@ -40,7 +41,7 @@ const SimilarProperties = ({
               )}
               <div className="p-3">
                 <div className="text-lg font-semibold text-primary-violet mb-1">
-                  ${Math.floor(similarProperty.price).toLocaleString()}
+                  {formatPrice(similarProperty.price)}
                   {similarProperty.type === 'rent' && (
                     <span className="text-sm font-normal text-gray-600">
                       /month
@@ -54,13 +55,13 @@ const SimilarProperties = ({
                   {similarProperty.city}, {similarProperty.country}
                 </p>
                 <div className="flex gap-4 mt-2 text-xs text-gray-600">
-                  {similarProperty.features?.bedrooms && (
+                  {!!similarProperty.features?.bedrooms && (
                     <span>{similarProperty.features.bedrooms} beds</span>
                   )}
-                  {similarProperty.features?.bathrooms && (
+                  {!!similarProperty.features?.bathrooms && (
                     <span>{similarProperty.features.bathrooms} baths</span>
                   )}
-                  {similarProperty.features?.area && (
+                  {!!similarProperty.features?.area && (
                     <span>{similarProperty.features.area} m²</span>
                   )}
                 </div>

@@ -2,19 +2,26 @@ import React, { useState } from 'react';
 import EditableInput from '@/components/common/EditableInput';
 import EditableSelect from '@/components/common/EditableSelect';
 import Button from '@/components/ui/Button/Button';
+import { formatPrice } from '@/utils/formatPrice';
 
 interface PriceChangeSectionProps {
   currentPrice: number;
-  onPriceChange: (newPrice: number, reason: string) => void;
-  validationErrors?: { price?: string; priceChangeReason?: string; customReason?: string };
-  isEditMode?: boolean;
+  onPriceChange: (
+    newPrice: number,
+    reason: string,
+    onSaved: () => void
+  ) => void;
+  validationErrors?: {
+    price?: string;
+    priceChangeReason?: string;
+    customReason?: string;
+  };
 }
 
 const PriceChangeSection: React.FC<PriceChangeSectionProps> = ({
   currentPrice,
   onPriceChange,
   validationErrors = {},
-  isEditMode = true,
 }) => {
   const [newPrice, setNewPrice] = useState<number>(0);
   const [reason, setReason] = useState<string>('');
@@ -33,38 +40,34 @@ const PriceChangeSection: React.FC<PriceChangeSectionProps> = ({
     { value: 'Other', label: 'Other' },
   ];
 
-  const handleApplyPriceChange = () => {
-    const finalReason = reason === 'Other' ? customReason : reason;
-    const isValidChange = isEditMode 
-      ? newPrice && finalReason && newPrice !== currentPrice
-      : newPrice && (finalReason || !isEditMode);
-    
-    if (isValidChange) {
-      onPriceChange(newPrice, finalReason || 'Initial price');
-      setNewPrice(0);
-      setReason('');
-      setCustomReason('');
-      setShowPriceChange(false);
-    }
+  const finalReason = (reason === 'Other' ? customReason : reason).trim();
+  const canApply =
+    newPrice > 0 && !!finalReason && newPrice !== Number(currentPrice);
+
+  const closeForm = () => {
+    setShowPriceChange(false);
+    setNewPrice(0);
+    setReason('');
+    setCustomReason('');
   };
 
-  const formatPrice = (price: number) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-      minimumFractionDigits: 0,
-    }).format(price);
+  const handleApplyPriceChange = () => {
+    if (!canApply) return;
+
+    onPriceChange(newPrice, finalReason, closeForm);
   };
 
   return (
     <div className="bg-white rounded-lg shadow-sm border p-6">
       <h2 className="text-xl font-semibold mb-6">Price Management</h2>
-      
+
       <div className="space-y-4">
-        {isEditMode && currentPrice > 0 && (
+        {currentPrice > 0 && (
           <div>
             <p className="text-sm text-gray-600 mb-2">Current Price</p>
-            <p className="text-2xl font-bold text-green-600">{formatPrice(currentPrice)}</p>
+            <p className="text-2xl font-bold text-green-600">
+              {formatPrice(currentPrice)}
+            </p>
           </div>
         )}
 
@@ -75,7 +78,7 @@ const PriceChangeSection: React.FC<PriceChangeSectionProps> = ({
             size="md"
             onClick={() => setShowPriceChange(true)}
           >
-            {isEditMode ? 'Change Price' : 'Set Price'}
+            Change Price
           </Button>
         ) : (
           <div className="space-y-4 p-4 bg-gray-50 rounded-lg">
@@ -116,20 +119,15 @@ const PriceChangeSection: React.FC<PriceChangeSectionProps> = ({
                 variant="primary"
                 size="md"
                 onClick={handleApplyPriceChange}
-                disabled={!newPrice || !(reason === 'Other' ? customReason : reason) || (isEditMode && newPrice === currentPrice)}
+                disabled={!canApply}
               >
-                {isEditMode ? 'Apply Price Change' : 'Set Price'}
+                Apply Price Change
               </Button>
               <Button
                 type="button"
                 variant="outline"
                 size="md"
-                onClick={() => {
-                  setShowPriceChange(false);
-                  setNewPrice(0);
-                  setReason('');
-                  setCustomReason('');
-                }}
+                onClick={closeForm}
               >
                 Cancel
               </Button>

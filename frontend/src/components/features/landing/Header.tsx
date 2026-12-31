@@ -40,14 +40,17 @@ const Header = ({ variant = 'default' }: HeaderProps) => {
                 height={32}
                 className="object-contain"
               />
-              <span className="text-2xl font-bold text-secondary-violet font-jakarta leading-4 tracking-wide">
+              <span className="text-2xl font-bold text-secondary-violet leading-4 tracking-wide">
                 RentSmart<span className="text-red-500">.</span>
               </span>
             </div>
           </Link>
 
           {variant === 'default' && (
-            <nav className="hidden md:flex items-center space-x-8 absolute left-1/2 transform -translate-x-1/2">
+            <nav
+              aria-label="Main"
+              className="hidden md:flex items-center space-x-8 absolute left-1/2 transform -translate-x-1/2"
+            >
               {navigationItems.map((item) => {
                 const isActive = router.pathname === item.href;
                 return (

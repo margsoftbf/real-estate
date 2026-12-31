@@ -14,7 +14,10 @@ interface BreadcrumbsProps {
 
 const Breadcrumbs = ({ items, className = '' }: BreadcrumbsProps) => {
   return (
-    <nav className={`flex items-center text-sm ${className}`}>
+    <nav
+      aria-label="Breadcrumbs"
+      className={`flex items-center text-sm ${className}`}
+    >
       {items.map((item, index) => (
         <React.Fragment key={index}>
           {index > 0 && (

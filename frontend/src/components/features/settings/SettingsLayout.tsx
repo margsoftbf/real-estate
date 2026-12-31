@@ -11,6 +11,7 @@ interface SettingsLayoutProps {
   setActiveTab: (tab: string) => void;
   tabs: Tab[];
   children: ReactNode;
+  footer?: ReactNode;
   onSave: () => void;
   isPending: boolean;
 }
@@ -20,6 +21,7 @@ const SettingsLayout: React.FC<SettingsLayoutProps> = ({
   setActiveTab,
   tabs,
   children,
+  footer,
   onSave,
   isPending,
 }) => {
@@ -85,6 +87,7 @@ const SettingsLayout: React.FC<SettingsLayoutProps> = ({
                 </div>
               </div>
             </div>
+            {footer}
           </div>
         </div>
       </div>

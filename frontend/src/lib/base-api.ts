@@ -1,7 +1,6 @@
 import type { ApiError } from '@/types/api';
 import { getSession } from 'next-auth/react';
-
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+import { API_BASE_URL } from '@/config/apiUrl';
 
 export class BaseApiClient {
   protected async request<T>(
@@ -9,43 +8,49 @@ export class BaseApiClient {
     options: RequestInit = {}
   ): Promise<T> {
     const url = `${API_BASE_URL}${endpoint}`;
-    const session = await getSession();
+    // On the server getSession has no cookies to read and only adds a request.
+    const session = typeof window === 'undefined' ? null : await getSession();
 
-    const config: RequestInit = {
+    const response = await fetch(url, {
+      ...options,
       headers: {
-        'Content-Type': 'application/json',
+        // The browser sets the multipart boundary of FormData on its own.
+        ...(!(options.body instanceof FormData) && {
+          'Content-Type': 'application/json',
+        }),
         ...(session?.accessToken && {
           Authorization: `Bearer ${session.accessToken}`,
         }),
         ...options.headers,
       },
-      ...options,
-    };
+    });
+
+    if (!response.ok) {
+      throw await this.parseError(response);
+    }
+
+    if (response.status === 204) {
+      return undefined as T;
+    }
+
+    return response.json();
+  }
+
+  private async parseError(response: Response): Promise<ApiError> {
+    const errorText = await response.text();
 
     try {
-      const response = await fetch(url, config);
-      if (!response.ok) {
-        const errorText = await response.text();
-        let error: ApiError;
-        try {
-          error = JSON.parse(errorText);
-        } catch {
-          error = {
-            code: response.status,
-            message: response.statusText || errorText,
-          };
-        }
-        throw error;
-      }
+      const { code, message } = JSON.parse(errorText);
 
-      if (response.status === 204) {
-        return undefined as T;
-      }
-
-      const result = await response.json();
-      return result;
-    } catch (error) {
-      throw error;
+      return {
+        code: code ?? response.status,
+        message: Array.isArray(message) ? message.join(', ') : message,
+      };
+    } catch {
+      return {
+        code: response.status,
+        message: response.statusText || errorText,
+      };
     }
   }
 }

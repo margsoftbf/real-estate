@@ -8,3 +8,7 @@ export const formatDate = (date: Date | null) => {
     minute: '2-digit',
   });
 };
+
+// A fixed locale and time zone keep the server and browser output identical.
+export const formatShortDate = (date: Date | string): string =>
+  new Date(date).toLocaleDateString('en-US', { timeZone: 'UTC' });

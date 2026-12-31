@@ -1,6 +1,6 @@
 import React from 'react';
-import { useRouter } from 'next/router';
 import { CloseOutline } from '@/assets/icons';
+import { describeFilter } from '@/lib/properties/filters';
 
 interface ActiveFiltersSectionProps {
   appliedSearchTerm: string;
@@ -8,7 +8,6 @@ interface ActiveFiltersSectionProps {
   onSearchTermClear: () => void;
   onFilterChange: (key: string, value: string | boolean | null) => void;
   onClearAll: () => void;
-  basePath: string;
 }
 
 const ActiveFiltersSection = ({
@@ -17,10 +16,7 @@ const ActiveFiltersSection = ({
   onSearchTermClear,
   onFilterChange,
   onClearAll,
-  basePath,
 }: ActiveFiltersSectionProps) => {
-  const router = useRouter();
-
   const hasActiveFilters =
     appliedSearchTerm ||
     Object.entries(filters).some(([, value]) => {
@@ -51,27 +47,12 @@ const ActiveFiltersSection = ({
         if (typeof value === 'string' && value === '') return null;
         if (value === null) return null;
 
-        let displayValue = value;
-        if (typeof value === 'boolean') {
-          displayValue = value ? 'Yes' : 'No';
-        }
-
-        const displayKey = key
-          .replace(/([A-Z])/g, ' $1')
-          .replace(/^./, (str) => str.toUpperCase())
-          .replace(
-            /min |max /,
-            (match) => match.charAt(0).toUpperCase() + match.slice(1)
-          );
-
         return (
           <div
             key={key}
             className="flex items-center gap-1 bg-gray-100 text-gray-700 px-3 py-1 rounded-full text-sm"
           >
-            <span>
-              {displayKey}: {String(displayValue)}
-            </span>
+            <span>{describeFilter(key, value)}</span>
             <button
               onClick={() => {
                 const resetValue = typeof value === 'boolean' ? null : '';
@@ -86,10 +67,7 @@ const ActiveFiltersSection = ({
       })}
 
       <button
-        onClick={() => {
-          onClearAll();
-          router.push(`/${basePath}`, undefined, { shallow: true });
-        }}
+        onClick={onClearAll}
         className="text-sm text-red-600 hover:text-red-700 font-medium underline cursor-pointer"
       >
         Clear all

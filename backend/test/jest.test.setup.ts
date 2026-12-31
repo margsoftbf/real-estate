@@ -1,9 +1,8 @@
 import { Logger } from '@nestjs/common';
 
-const _originalLog = console.log;
 const originalError = console.error;
 
-console.error = (...args: any[]) => {
+console.error = (...args: unknown[]) => {
   if (
     args[0] &&
     typeof args[0] === 'string' &&

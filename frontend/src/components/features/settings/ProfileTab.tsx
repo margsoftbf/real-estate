@@ -1,24 +1,20 @@
 import React from 'react';
 import EditableInput from '@/components/common/EditableInput';
+import { SettingsFormData } from '@/hooks/settings/useSettings';
+
+type ProfileField = Exclude<keyof SettingsFormData, 'marketingConsent'>;
 
 interface ProfileTabProps {
-  formData: {
-    firstName: string;
-    lastName: string;
-    phoneNumber: string;
-    address: string;
-    city: string;
-    postalCode: string;
-  };
-  onInputChange: (field: string, value: string) => void;
+  formData: Record<ProfileField, string>;
+  onInputChange: (field: ProfileField, value: string) => void;
 }
 
 const ProfileTab: React.FC<ProfileTabProps> = ({ formData, onInputChange }) => {
   return (
     <div className="space-y-6">
-      <h3 className="text-body-lg font-bold text-primary-black">
+      <h2 className="text-body-lg font-bold text-primary-black">
         Personal Info
-      </h3>
+      </h2>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
           <EditableInput

@@ -1,4 +1,5 @@
 import {
+  PropertyAvailabilityStatus,
   PropertyFeatures,
   PropertyPriceHistory,
   PropertyType,
@@ -17,6 +18,8 @@ export class PropertyLandlordReadOneDto {
   priceHistory: PropertyPriceHistory[];
   isPopular: boolean;
   isActive: boolean;
+  availabilityStatus: PropertyAvailabilityStatus;
+  blockReason: string | null;
   createdAt: Date;
   updatedAt: Date;
   latitude: number | null;

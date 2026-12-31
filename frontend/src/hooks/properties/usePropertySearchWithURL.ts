@@ -1,13 +1,39 @@
 import { useRouter } from 'next/router';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   usePropertySearch,
   UsePropertiesQueryOptions,
 } from './usePropertiesQuery';
-import { PropertyFilters } from '@/lib/properties/api';
+import { PropertyFilters, PropertySearchType } from '@/lib/properties/query';
+import { rememberSearch } from '@/lib/properties/last-search';
+import { fromUrlParams, removeEmptyFilters } from '@/lib/properties/filters';
+
+const URL_SYNC_DEBOUNCE_MS = 100;
+
+const buildQueryString = ({
+  page,
+  search,
+  filters,
+}: UsePropertiesQueryOptions): string => {
+  const params = new URLSearchParams();
+
+  if (page && page > 1) {
+    params.set('page', String(page));
+  }
+
+  if (search) {
+    params.set('search', search);
+  }
+
+  Object.entries(removeEmptyFilters(filters ?? {})).forEach(([key, value]) =>
+    params.set(key, String(value))
+  );
+
+  return params.toString();
+};
 
 interface UsePropertySearchWithURLOptions {
-  type: 'all' | 'rent' | 'buy';
+  type: PropertySearchType;
   routePath: string;
   defaultLimit?: number;
 }
@@ -32,42 +58,7 @@ export const usePropertySearchWithURL = ({
     const timeout = setTimeout(() => {
       const { page, search, ...filterParams } = router.query;
 
-      const filters: PropertyFilters = {};
-      const booleanFields = [
-        'furnished',
-        'petsAllowed',
-        'smokingAllowed',
-        'balcony',
-        'garden',
-        'garage',
-        'elevator',
-        'airConditioning',
-        'dishwasher',
-        'washerDryer',
-        'internet',
-        'cable',
-        'isPopular',
-      ];
-
-      Object.entries(filterParams).forEach(([key, value]) => {
-        if (typeof value === 'string' && value) {
-          if (key.startsWith('min') || key.startsWith('max')) {
-            const numValue = Number(value);
-            if (!isNaN(numValue)) {
-              (filters as Record<string, number>)[key] = numValue;
-            }
-          } else if (booleanFields.includes(key)) {
-            (filters as Record<string, boolean>)[key] = value === 'true';
-          } else if (
-            key === 'city' ||
-            key === 'homeType' ||
-            key === 'laundry' ||
-            key === 'heating'
-          ) {
-            (filters as Record<string, string>)[key] = value;
-          }
-        }
-      });
+      const filters = fromUrlParams(filterParams);
 
       const newQueryOptions = {
         page: page && typeof page === 'string' ? Number(page) : 1,
@@ -78,92 +69,46 @@ export const usePropertySearchWithURL = ({
       };
 
       setQueryOptions(newQueryOptions);
-    }, 100); // 100ms debounce
+    }, URL_SYNC_DEBOUNCE_MS);
 
     return () => clearTimeout(timeout);
   }, [router.isReady, router.asPath, router.query, defaultLimit]);
 
-  const updateURL = useCallback(
-    (newOptions: Partial<UsePropertiesQueryOptions>) => {
-      const queryParams: Record<string, string> = {};
+  useEffect(() => {
+    if (router.isReady && router.pathname === `/${routePath}`) {
+      rememberSearch(type, router.asPath);
+    }
+  }, [router.isReady, router.pathname, router.asPath, routePath, type]);
 
-      if (newOptions.page && newOptions.page > 1) {
-        queryParams.page = newOptions.page.toString();
-      }
+  const updateSearch = (changes: Partial<UsePropertiesQueryOptions>) => {
+    const options = { ...queryOptions, ...changes };
+    const queryString = buildQueryString(options);
+    setQueryOptions(options);
+    router.push(
+      queryString ? `/${routePath}?${queryString}` : `/${routePath}`,
+      undefined,
+      { shallow: true }
+    );
+  };
 
-      if (newOptions.search) {
-        queryParams.search = newOptions.search;
-      }
+  const setSearch = (search: string) =>
+    updateSearch({ search: search || undefined, page: 1 });
 
-      if (newOptions.filters) {
-        Object.entries(newOptions.filters).forEach(([key, value]) => {
-          if (value !== undefined && value !== null && value !== '') {
-            queryParams[key] = value.toString();
-          }
-        });
-      }
+  const setFilters = (filters: PropertyFilters) =>
+    updateSearch({ filters, page: 1 });
 
-      const hasParams = Object.keys(queryParams).length > 0;
-      const url = hasParams
-        ? `/${routePath}?${new URLSearchParams(queryParams).toString()}`
-        : `/${routePath}`;
+  const setPage = (page: number) => updateSearch({ page });
 
-      router.push(url, undefined, { shallow: true });
-    },
-    [router, routePath]
-  );
-
-  const setSearch = useCallback(
-    (search: string) => {
-      setQueryOptions((prevOptions) => {
-        const newOptions = {
-          ...prevOptions,
-          search: search || undefined,
-          page: 1,
-        };
-        updateURL(newOptions);
-        return newOptions;
-      });
-    },
-    [updateURL]
-  );
-
-  const setFilters = useCallback(
-    (filters: PropertyFilters) => {
-      setQueryOptions((prevOptions) => {
-        const newOptions = { ...prevOptions, filters, page: 1 };
-        updateURL(newOptions);
-        return newOptions;
-      });
-    },
-    [updateURL]
-  );
-
-  const setPage = useCallback(
-    (page: number) => {
-      setQueryOptions((prevOptions) => {
-        const newOptions = { ...prevOptions, page };
-        updateURL(newOptions);
-        return newOptions;
-      });
-    },
-    [updateURL]
-  );
-
-  const clearFilters = useCallback(() => {
-    const newOptions = {
-      page: 1,
-      limit: defaultLimit,
-      search: undefined,
-      filters: undefined,
-      enabled: true,
-    };
-    setQueryOptions(newOptions);
-    updateURL(newOptions);
-  }, [defaultLimit, updateURL]);
+  const clearFilters = () =>
+    updateSearch({ page: 1, search: undefined, filters: undefined });
 
   return {
     ...query,
+    searchType: type,
+    queryStringWithoutPage: buildQueryString({
+      ...queryOptions,
+      page: undefined,
+    }),
     currentSearch: queryOptions.search || '',
     currentFilters: queryOptions.filters || {},
     currentPage: queryOptions.page || 1,

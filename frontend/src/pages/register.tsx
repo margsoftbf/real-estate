@@ -2,14 +2,14 @@ import Link from 'next/link';
 import Head from 'next/head';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import Header from '@/components/features/landing/Header';
 import { useRegister } from '@/hooks/auth';
 import {
   RegisterFormData,
   registerSchema,
 } from '@/validation/registerValidation';
 import { UserRole } from '@/types/types';
-import PropertyLoginSidebar from '@/components/login/PropertyLoginSidebar';
+import AuthLayout from '@/components/login/AuthLayout';
+import AuthMessage from '@/components/login/AuthMessage';
 import RegisterForm from '@/components/register/RegisterForm';
 
 const RegisterPage = () => {
@@ -17,8 +17,6 @@ const RegisterPage = () => {
     register,
     handleSubmit,
     formState: { errors },
-    setValue,
-    watch,
   } = useForm<RegisterFormData>({
     resolver: zodResolver(registerSchema),
     defaultValues: {
@@ -27,8 +25,6 @@ const RegisterPage = () => {
       marketingConsent: false,
     },
   });
-
-  const currentRole = watch('role');
 
   const registerMutation = useRegister();
 
@@ -50,7 +46,7 @@ const RegisterPage = () => {
         <title>Sign Up | Create Account | RentSmart</title>
         <meta
           name="description"
-          content="Create your RentSmart account. Join as a property manager and start listing your properties for rent or sale. Free registration with powerful property management tools."
+          content="Create a RentSmart account to list properties for rent or sale, or to apply for one."
         />
         <meta
           name="keywords"
@@ -59,51 +55,34 @@ const RegisterPage = () => {
         <meta name="robots" content="noindex, nofollow" />
       </Head>
 
-      <div className="min-h-screen bg-white ">
-        <Header variant="auth" />
-        <div className="flex max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 lg:py-12">
-          <div className="w-full lg:w-1/2 flex items-center lg:items-start lg:justify-start justify-center p-8">
-            <div className="max-w-md w-full">
-              <h1 className="text-h3 font-bold text-primary-black text-center">
-                Create your account
-              </h1>
-              <p className="mt-2 text-body-md text-gray-600 text-center">
-                Create your account to access all our powerful tools.
-              </p>
+      <AuthLayout
+        title="Create your account"
+        description="List properties or apply for one."
+      >
+        <AuthMessage
+          successMessage={null}
+          isError={registerMutation.isError}
+          errorMessage={registerMutation.error?.message}
+        />
 
-              {registerMutation.isError && (
-                <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-md">
-                  <p className="text-sm text-red-600">
-                    {registerMutation.error?.message ||
-                      'Registration failed. Please try again.'}
-                  </p>
-                </div>
-              )}
+        <RegisterForm
+          onSubmit={onSubmit}
+          register={register}
+          handleSubmit={handleSubmit}
+          errors={errors}
+          isPending={registerMutation.isPending}
+        />
 
-              <RegisterForm
-                onSubmit={onSubmit}
-                register={register}
-                handleSubmit={handleSubmit}
-                errors={errors}
-                isPending={registerMutation.isPending}
-                currentRole={currentRole}
-                setValue={setValue}
-              />
-
-              <p className="mt-8 text-center text-sm text-gray-600">
-                Already have an account?{' '}
-                <Link
-                  href="/login"
-                  className="font-medium text-primary-violet-dark hover:text-primary-violet"
-                >
-                  Login
-                </Link>
-              </p>
-            </div>
-          </div>
-          <PropertyLoginSidebar />
-        </div>
-      </div>
+        <p className="mt-8 text-center text-sm text-gray-600">
+          Already have an account?{' '}
+          <Link
+            href="/login"
+            className="font-medium text-primary-violet-dark hover:text-primary-violet underline"
+          >
+            Login
+          </Link>
+        </p>
+      </AuthLayout>
     </>
   );
 };

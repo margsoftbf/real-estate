@@ -32,8 +32,8 @@ const OfferImageSection = () => {
         variant="top"
         position="top-4 -left-2"
         icon={<VideoVirtualOutline className="w-5 h-5 text-primary-violet" />}
-        title="Virtual home tour"
-        subtitle="We provide you with virtual tour"
+        title="Photo gallery"
+        subtitle="See the home before you visit"
       />
 
       <FloatingBadge
@@ -41,7 +41,7 @@ const OfferImageSection = () => {
         position="-bottom-6 left-1/2 -translate-x-1/2"
         icon={<PropertyInsuranceOutline className="w-5 h-5 text-white" />}
         title="Find the best deal"
-        subtitle="Browse thousands of properties"
+        subtitle="Filter by price, size and city"
       />
     </motion.div>
   );

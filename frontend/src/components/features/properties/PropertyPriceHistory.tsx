@@ -1,5 +1,7 @@
 import React from 'react';
 import { PropertyPriceHistory as PriceHistoryType } from '@/types/properties';
+import { formatPrice } from '@/utils/formatPrice';
+import { formatShortDate } from '@/utils/formatDate';
 
 interface PropertyPriceHistoryProps {
   price: number;
@@ -14,8 +16,8 @@ const PropertyPriceHistory = ({
   createdAt,
   priceHistory = [],
 }: PropertyPriceHistoryProps) => {
-  const sortedHistory = [...priceHistory].sort((a, b) => 
-    new Date(b.date).getTime() - new Date(a.date).getTime()
+  const sortedHistory = [...priceHistory].sort(
+    (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
   );
 
   return (
@@ -29,10 +31,18 @@ const PropertyPriceHistory = ({
             <table className="w-full">
               <thead className="bg-gray-50">
                 <tr>
-                  <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">Price</th>
-                  <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">Date</th>
-                  <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">Reason</th>
-                  <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">Status</th>
+                  <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">
+                    Price
+                  </th>
+                  <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">
+                    Date
+                  </th>
+                  <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">
+                    Reason
+                  </th>
+                  <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">
+                    Status
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-200">
@@ -40,24 +50,28 @@ const PropertyPriceHistory = ({
                   <tr key={index} className="hover:bg-gray-50">
                     <td className="px-4 py-3 text-sm">
                       <span className="font-semibold text-gray-900">
-                        ${entry.price.toLocaleString()}
+                        {formatPrice(entry.price)}
                         {type === 'rent' && (
-                          <span className="font-normal text-gray-600">/month</span>
+                          <span className="font-normal text-gray-600">
+                            /month
+                          </span>
                         )}
                       </span>
                     </td>
                     <td className="px-4 py-3 text-sm text-gray-600">
-                      {new Date(entry.date).toLocaleDateString()}
+                      {formatShortDate(entry.date)}
                     </td>
                     <td className="px-4 py-3 text-sm text-gray-600">
                       {entry.reason || '-'}
                     </td>
                     <td className="px-4 py-3 text-sm">
-                      <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
-                        index === 0 
-                          ? 'bg-green-100 text-green-800' 
-                          : 'bg-gray-100 text-gray-800'
-                      }`}>
+                      <span
+                        className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
+                          index === 0
+                            ? 'bg-green-100 text-green-800'
+                            : 'bg-gray-100 text-gray-800'
+                        }`}
+                      >
                         {index === 0 ? 'Current' : 'Previous'}
                       </span>
                     </td>
@@ -69,13 +83,15 @@ const PropertyPriceHistory = ({
         ) : (
           <div className="p-4 text-center">
             <div className="text-lg font-semibold text-gray-900 mb-1">
-              ${price.toLocaleString()}
+              {formatPrice(price)}
               {type === 'rent' && (
-                <span className="text-sm font-normal text-gray-600">/month</span>
+                <span className="text-sm font-normal text-gray-600">
+                  /month
+                </span>
               )}
             </div>
             <div className="text-sm text-gray-600">
-              Listed {new Date(createdAt).toLocaleDateString()}
+              Listed {formatShortDate(createdAt)}
             </div>
             <div className="text-xs text-gray-500 mt-2">
               No price changes yet

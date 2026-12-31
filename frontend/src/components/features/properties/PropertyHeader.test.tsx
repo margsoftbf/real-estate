@@ -69,8 +69,7 @@ describe('PropertyHeader', () => {
       'font-bold',
       'text-gray-900',
       'mt-2',
-      'mb-1',
-      'font-jakarta'
+      'mb-1'
     );
   });
 
@@ -79,7 +78,7 @@ describe('PropertyHeader', () => {
 
     const location = screen.getByText('New York, USA');
     expect(location).toHaveClass(
-      'text-primary-black/50',
+      'text-primary-black/60',
       'text-sm',
       'md:text-base'
     );
@@ -159,13 +158,6 @@ describe('PropertyHeader', () => {
     expect(location).toHaveClass('text-sm', 'md:text-base');
   });
 
-  it('uses Jakarta font family for title', () => {
-    render(<PropertyHeader property={mockProperty} />);
-
-    const title = screen.getByText('Beautiful Downtown Apartment');
-    expect(title).toHaveClass('font-jakarta');
-  });
-
   it('uses correct text colors', () => {
     render(<PropertyHeader property={mockProperty} />);
 
@@ -173,7 +165,7 @@ describe('PropertyHeader', () => {
     const location = screen.getByText('New York, USA');
 
     expect(title).toHaveClass('text-gray-900');
-    expect(location).toHaveClass('text-primary-black/50');
+    expect(location).toHaveClass('text-primary-black/60');
   });
 
   it('has correct margin spacing', () => {
@@ -205,14 +197,10 @@ describe('PropertyHeader', () => {
 
   it('renders complete component structure', () => {
     render(<PropertyHeader property={mockProperty} />);
-
-    // Check that both title and location are present
     expect(
       screen.getByText('Beautiful Downtown Apartment')
     ).toBeInTheDocument();
     expect(screen.getByText('New York, USA')).toBeInTheDocument();
-
-    // Check that they are in the same container
     const container = screen
       .getByText('Beautiful Downtown Apartment')
       .closest('div');
@@ -221,12 +209,8 @@ describe('PropertyHeader', () => {
 
   it('maintains proper semantic structure', () => {
     render(<PropertyHeader property={mockProperty} />);
-
-    // Title should be h1
     const title = screen.getByRole('heading', { level: 1 });
     expect(title).toBeInTheDocument();
-
-    // Location should be a paragraph
     const location = screen.getByText('New York, USA');
     expect(location.tagName).toBe('P');
   });

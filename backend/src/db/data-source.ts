@@ -3,6 +3,9 @@ import { config } from 'dotenv';
 
 config();
 
+const isLocalDatabase = (url?: string): boolean =>
+  !!url && (url.includes('localhost') || url.includes('127.0.0.1'));
+
 let dataSource: DataSource;
 
 export const createDataSource = (options: any = undefined): DataSource => {
@@ -19,9 +22,9 @@ export const createDataSource = (options: any = undefined): DataSource => {
     migrationsRun: false,
     migrationsTableName: 'migrations',
     retryAttempts: 3,
-    ssl: {
-      rejectUnauthorized: false,
-    },
+    ssl: isLocalDatabase(process.env.DATABASE_URL)
+      ? false
+      : { rejectUnauthorized: false },
     migrationsTransactionMode: 'each',
     logging:
       process.env.NODE_ENV === 'development' ? ['query', 'error'] : ['error'],

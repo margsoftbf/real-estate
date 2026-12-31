@@ -1,76 +1,28 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/router';
-import { PropertyPublicDto } from '@/types/properties';
-import { propertiesApi } from '@/lib/properties/api';
+import { findLastSearch } from '@/lib/properties/last-search';
+import { PropertyPublicDto, PropertyType } from '@/types/properties';
+import { usePropertySearch } from './usePropertiesQuery';
 
-interface UsePropertyPageProps {
-  initialProperty: PropertyPublicDto | null;
-}
+const SIMILAR_LIMIT = 3;
 
-interface UsePropertyPageReturn {
-  property: PropertyPublicDto | null;
-  isLoading: boolean;
-  similarProperties: PropertyPublicDto[];
-  isPhotoModalOpen: boolean;
-  photoModalIndex: number;
-  handleBackToResults: () => void;
-  openPhotoModal: (index?: number) => void;
-  closePhotoModal: () => void;
-}
-
-export const usePropertyPage = ({
-  initialProperty,
-}: UsePropertyPageProps): UsePropertyPageReturn => {
+export const usePropertyPage = ({ slug, type }: PropertyPublicDto) => {
   const router = useRouter();
-  const [property, setProperty] = useState<PropertyPublicDto | null>(
-    initialProperty
-  );
-  const [isLoading, setIsLoading] = useState(false);
-  const [similarProperties, setSimilarProperties] = useState<
-    PropertyPublicDto[]
-  >([]);
+  const searchType = type === PropertyType.RENT ? 'rent' : 'buy';
   const [isPhotoModalOpen, setIsPhotoModalOpen] = useState(false);
   const [photoModalIndex, setPhotoModalIndex] = useState(0);
 
-  useEffect(() => {
-    if (
-      !initialProperty &&
-      router.query.slug &&
-      typeof router.query.slug === 'string'
-    ) {
-      setIsLoading(true);
-      propertiesApi
-        .findBySlug(router.query.slug)
-        .then(setProperty)
-        .catch(() => {})
-        .finally(() => setIsLoading(false));
-    }
-  }, [router.query.slug, initialProperty]);
-
-  useEffect(() => {
-    const fetchSimilarProperties = async () => {
-      try {
-        const response = await propertiesApi.findAll({
-          limit: 3,
-          page: 1,
-        });
-        setSimilarProperties(response.data.slice(0, 3));
-      } catch {
-        // Error handled by empty state
-      }
-    };
-
-    fetchSimilarProperties();
-  }, []);
+  // One extra listing, because the viewed one can be among the results.
+  const { properties } = usePropertySearch(searchType, {
+    page: 1,
+    limit: SIMILAR_LIMIT + 1,
+  });
+  const similarProperties = properties
+    .filter((property) => property.slug !== slug)
+    .slice(0, SIMILAR_LIMIT);
 
   const handleBackToResults = () => {
-    if (property?.type === 'rent') {
-      router.push('/rent');
-    } else if (property?.type === 'sell') {
-      router.push('/buy');
-    } else {
-      router.push('/rent');
-    }
+    router.push(findLastSearch(searchType) ?? `/${searchType}`);
   };
 
   const openPhotoModal = (index: number = 0) => {
@@ -83,8 +35,6 @@ export const usePropertyPage = ({
   };
 
   return {
-    property,
-    isLoading,
     similarProperties,
     isPhotoModalOpen,
     photoModalIndex,

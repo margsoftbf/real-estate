@@ -11,9 +11,9 @@ const customerOffer = [
   {
     id: 1,
     icon: <VideoVirtualOutline className="font-bold text-white w-6 h-6" />,
-    title: 'Virtual home Tour',
+    title: 'See every detail',
     description:
-      'You can communicate directly with landlords and we provide you with virtual tour before you buy or rent the property.',
+      'Photos, features, a map and the full price history of every listing.',
     cardBgColor: 'bg-white/20',
     iconBorderColor: 'border-secondary-violet',
     iconMainBgColor: 'bg-secondary-violet',
@@ -26,7 +26,7 @@ const customerOffer = [
     icon: <PropertyInsuranceOutline className="text-primary-violet w-6 h-6" />,
     title: 'Find the best deal',
     description:
-      'Browse thousands of properties, save your favorites and set up search alerts so you don’t miss the best home deal!',
+      'Narrow the search by price, size and amenities, and share the link with your filters.',
     cardBgColor: 'bg-white',
     iconBorderColor: 'border-purple-300',
     iconMainBgColor: 'bg-white',
@@ -39,7 +39,7 @@ const customerOffer = [
     icon: <DocumentOutline className="text-primary-violet w-6 h-6" />,
     title: 'Get ready to apply',
     description:
-      'Find your dream house? You just need to do a little to no effort and you can start move in to your new dream home!',
+      'Send an application from the listing page and follow its status in your account.',
     cardBgColor: 'bg-primary-violet-dark',
     iconBorderColor: 'bg-white',
     iconMainBgColor: 'bg-white',

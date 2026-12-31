@@ -9,6 +9,9 @@ describe('PropertyPhotosSection', () => {
     onPhotoChange: vi.fn(),
     onAddPhoto: vi.fn(),
     onRemovePhoto: vi.fn(),
+    isUploading: false,
+    uploadErrors: [],
+    onUploadPhotos: vi.fn(),
   };
 
   beforeEach(() => {
@@ -19,7 +22,9 @@ describe('PropertyPhotosSection', () => {
     render(<PropertyPhotosSection {...mockProps} />);
 
     expect(screen.getByText('Property Photos')).toBeInTheDocument();
-    expect(screen.getByDisplayValue('https://example.com/photo1.jpg')).toBeInTheDocument();
+    expect(
+      screen.getByDisplayValue('https://example.com/photo1.jpg')
+    ).toBeInTheDocument();
     expect(screen.getByLabelText('Photo 1 URL')).toBeInTheDocument();
     expect(screen.getByLabelText('Photo 2 URL')).toBeInTheDocument();
   });
@@ -27,10 +32,17 @@ describe('PropertyPhotosSection', () => {
   it('should call onPhotoChange when photo URL is changed', () => {
     render(<PropertyPhotosSection {...mockProps} />);
 
-    const photoInput = screen.getByDisplayValue('https://example.com/photo1.jpg');
-    fireEvent.change(photoInput, { target: { value: 'https://example.com/new-photo.jpg' } });
+    const photoInput = screen.getByDisplayValue(
+      'https://example.com/photo1.jpg'
+    );
+    fireEvent.change(photoInput, {
+      target: { value: 'https://example.com/new-photo.jpg' },
+    });
 
-    expect(mockProps.onPhotoChange).toHaveBeenCalledWith(0, 'https://example.com/new-photo.jpg');
+    expect(mockProps.onPhotoChange).toHaveBeenCalledWith(
+      0,
+      'https://example.com/new-photo.jpg'
+    );
   });
 
   it('should call onAddPhoto when Add Another Photo button is clicked', () => {
@@ -46,7 +58,7 @@ describe('PropertyPhotosSection', () => {
     render(<PropertyPhotosSection {...mockProps} />);
 
     const removeButtons = screen.getAllByText('Remove');
-    expect(removeButtons).toHaveLength(2); // One for each photo
+    expect(removeButtons).toHaveLength(2);
   });
 
   it('should not show Remove button when there is only one photo', () => {
@@ -82,6 +94,19 @@ describe('PropertyPhotosSection', () => {
 
     expect(screen.getByText('Invalid photo URL')).toBeInTheDocument();
     expect(screen.getByText('Photo URL is required')).toBeInTheDocument();
+  });
+
+  it('explains that there are too many photos', () => {
+    render(
+      <PropertyPhotosSection
+        {...mockProps}
+        validationErrors={{ photos: 'Maximum 30 photos allowed' }}
+      />
+    );
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Maximum 30 photos allowed'
+    );
   });
 
   it('should handle empty photos array', () => {

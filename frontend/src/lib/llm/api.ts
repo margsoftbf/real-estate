@@ -1,7 +1,9 @@
 import { BaseApiClient } from '../base-api';
 
+export type PropertyKind = 'apartment' | 'house' | 'studio' | 'room';
+
 export interface GenerateDescriptionRequest {
-  propertyType: 'apartment' | 'house' | 'studio' | 'room';
+  propertyType: PropertyKind;
   listingType: 'rent' | 'sale';
   rooms: number;
   area: number;
@@ -19,9 +21,8 @@ export interface GeneratedDescription {
 }
 
 export interface GenerateDescriptionResponse {
-  success: boolean;
-  data?: GeneratedDescription;
-  error?: string;
+  success: true;
+  data: GeneratedDescription;
 }
 
 class LlmApiClient extends BaseApiClient {

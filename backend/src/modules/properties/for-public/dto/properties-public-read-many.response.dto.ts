@@ -1,17 +1,5 @@
 import { PropertyFeatures, PropertyType } from '../../entities/property.entity';
-import { User } from '../../../users/entities/user.entity';
-import { BasePaginatedResponse } from '../../../../shared/types/base.dto';
-
-class PropertyPublicOwnerReadManyDto
-  implements
-    Pick<User, 'firstName' | 'lastName' | 'email' | 'phoneNumber' | 'avatarUrl'>
-{
-  firstName: string | null;
-  lastName: string | null;
-  email: string;
-  phoneNumber: string | null;
-  avatarUrl: string | null;
-}
+import { PaginatedResponse } from '../../../../shared/types/base.dto';
 
 export class PropertyPublicReadManyDto {
   slug: string;
@@ -26,7 +14,8 @@ export class PropertyPublicReadManyDto {
   isPopular: boolean;
   createdAt: Date;
   updatedAt: Date;
-  owner: PropertyPublicOwnerReadManyDto;
 }
 
-export class PropertyPublicReadManyResponseDto extends BasePaginatedResponse<PropertyPublicReadManyDto> {}
+export class PropertyPublicReadManyResponseDto extends PaginatedResponse {
+  data: PropertyPublicReadManyDto[];
+}

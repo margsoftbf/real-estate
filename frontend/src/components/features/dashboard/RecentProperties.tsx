@@ -1,8 +1,9 @@
 import React from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
+import PropertyImage from '@/components/shared/PropertyImage';
 import { PropertyLandlordDto } from '@/lib/properties/for-landlord/api';
 import { HouseOutline, CalendarOutline } from '@/assets/icons';
+import { formatPrice } from '@/utils/formatPrice';
 
 interface RecentPropertiesProps {
   properties: PropertyLandlordDto[];
@@ -29,7 +30,7 @@ export const RecentProperties = ({ properties }: RecentPropertiesProps) => {
         <div className="text-center py-8">
           <HouseOutline className="w-12 h-12 text-gray-300 mx-auto mb-4" />
           <h3 className="text-gray-500 font-medium">No properties yet</h3>
-          <p className="text-gray-400 text-sm mb-4">
+          <p className="text-gray-500 text-sm mb-4">
             Get started by adding your first property
           </p>
           <Link href="/landlord/add-listing">
@@ -48,7 +49,7 @@ export const RecentProperties = ({ properties }: RecentPropertiesProps) => {
               <div className="flex items-center space-x-3">
                 <div className="w-12 h-12 bg-gray-200 rounded-lg overflow-hidden">
                   {property.photos?.[0] && (
-                    <Image
+                    <PropertyImage
                       src={property.photos[0]}
                       alt={property.title || 'Property'}
                       width={48}
@@ -59,14 +60,14 @@ export const RecentProperties = ({ properties }: RecentPropertiesProps) => {
                 </div>
                 <div>
                   <h3 className="font-medium text-gray-900">
-                    {property.title}
+                    {property.title || 'Untitled Property'}
                   </h3>
                   <p className="text-sm text-gray-500">{property.city}</p>
                 </div>
               </div>
               <div className="text-right">
                 <div className="font-medium text-gray-900">
-                  ${property.price ? Math.floor(property.price).toLocaleString() : 'N/A'}
+                  {property.price ? formatPrice(property.price) : 'N/A'}
                 </div>
                 <div className="text-sm text-gray-500 capitalize">
                   {property.type}

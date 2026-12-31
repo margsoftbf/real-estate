@@ -1,29 +1,34 @@
-import { withAuth } from 'next-auth/middleware';
-import { NextResponse } from 'next/server';
-import { NextRequestWithAuth } from 'next-auth/middleware';
-import { JWT } from 'next-auth/jwt';
+import { getToken } from 'next-auth/jwt';
+import { NextRequestWithAuth, withAuth } from 'next-auth/middleware';
+import { NextFetchEvent, NextResponse } from 'next/server';
 
-export default withAuth(
-  async function middleware(req: NextRequestWithAuth) {
-    const token = req.nextauth?.token as JWT | null;
+const LOGIN_PATH = '/login';
 
-    if (!token) {
-      return NextResponse.redirect(new URL('/login', req.url));
-    }
+const requireSession = withAuth({ pages: { signIn: LOGIN_PATH } });
 
-    if (req.nextUrl.pathname === '/login') {
-      return NextResponse.redirect(new URL('/dashboard', req.url));
-    }
-
-    return NextResponse.next();
-  },
-  {
-    pages: {
-      signIn: '/login',
-    },
+export default async function middleware(
+  req: NextRequestWithAuth,
+  event: NextFetchEvent
+) {
+  // withAuth never checks the session on its own sign-in page.
+  if (req.nextUrl.pathname !== LOGIN_PATH) {
+    return requireSession(req, event);
   }
-);
+
+  if (await getToken({ req })) {
+    return NextResponse.redirect(new URL('/dashboard', req.url));
+  }
+
+  return NextResponse.next();
+}
 
 export const config = {
-  matcher: ['/dashboard/:path*', '/login', '/landlord/:path*'],
+  matcher: [
+    '/admin/:path*',
+    '/dashboard/:path*',
+    '/login',
+    '/landlord/:path*',
+    '/settings/:path*',
+    '/saved/:path*',
+  ],
 };

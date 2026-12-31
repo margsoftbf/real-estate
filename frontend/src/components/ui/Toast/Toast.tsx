@@ -19,7 +19,7 @@ export const Toast = ({
 
   useEffect(() => {
     const progressInterval = setInterval(() => {
-      setProgress(prev => {
+      setProgress((prev) => {
         const decrement = 100 / (duration / 50);
         return Math.max(0, prev - decrement);
       });
@@ -61,7 +61,9 @@ export const Toast = ({
           <div className="flex items-start">
             <Icon className={`h-6 w-6 mt-0.5 ${iconColor}`} />
             <div className="ml-4 flex-1">
-              <p className={`text-base font-semibold ${textColor}`}>{message}</p>
+              <p className={`text-base font-semibold ${textColor}`}>
+                {message}
+              </p>
             </div>
             <button
               onClick={handleClose}
@@ -72,7 +74,7 @@ export const Toast = ({
           </div>
         </div>
         <div className="h-1 bg-gray-200">
-          <div 
+          <div
             className={`h-full transition-all duration-75 ease-linear ${progressColor}`}
             style={{ width: `${progress}%` }}
           />

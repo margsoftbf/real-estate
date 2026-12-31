@@ -5,45 +5,36 @@ import { PropertyPublicDto } from '@/types/properties';
 import { propertiesApi } from '@/lib/properties/api';
 import PropertySEO from '@/components/features/properties/PropertySEO';
 import PropertyPageLayout from '@/components/features/properties/PropertyPageLayout';
-import { usePropertyPage } from '@/hooks/properties/usePropertyPage';
+
+const NOT_FOUND_CODES: unknown[] = [404, 50_001];
+
+const isNotFoundError = (error: unknown) =>
+  typeof error === 'object' &&
+  error !== null &&
+  'code' in error &&
+  NOT_FOUND_CODES.includes(error.code);
 
 interface PropertyPageProps {
   property: PropertyPublicDto | null;
-  error?: string;
 }
 
-export default function PropertyPage({
-  property: initialProperty,
-  error,
-}: PropertyPageProps) {
-  const {
-    property,
-    isLoading,
-    similarProperties,
-    isPhotoModalOpen,
-    photoModalIndex,
-    handleBackToResults,
-    openPhotoModal,
-    closePhotoModal,
-  } = usePropertyPage({ initialProperty });
-
+export default function PropertyPage({ property }: PropertyPageProps) {
   return (
     <>
       {property && <PropertySEO property={property} />}
       <div className="min-h-screen bg-white">
         <Header />
         <main className="pb-8">
-          <PropertyPageLayout
-            property={property}
-            isLoading={isLoading}
-            error={error}
-            similarProperties={similarProperties}
-            isPhotoModalOpen={isPhotoModalOpen}
-            photoModalIndex={photoModalIndex}
-            onBackToResults={handleBackToResults}
-            onOpenPhotoModal={openPhotoModal}
-            onClosePhotoModal={closePhotoModal}
-          />
+          {property ? (
+            <PropertyPageLayout key={property.slug} property={property} />
+          ) : (
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+              <div className="text-center">
+                <h1 className="text-2xl font-bold text-red-600 mb-4">Error</h1>
+                <p className="text-gray-600">Failed to load property</p>
+              </div>
+            </div>
+          )}
         </main>
         <Footer />
       </div>
@@ -51,30 +42,23 @@ export default function PropertyPage({
   );
 }
 
-export const getServerSideProps: GetServerSideProps = async (context) => {
-  const { slug } = context.params!;
+export const getServerSideProps: GetServerSideProps<PropertyPageProps> = async (
+  context
+) => {
+  const slug = context.params?.slug;
 
   if (typeof slug !== 'string') {
-    return {
-      notFound: true,
-    };
+    return { notFound: true };
   }
 
   try {
-    const property = await propertiesApi.findBySlug(slug);
+    return { props: { property: await propertiesApi.findBySlug(slug) } };
+  } catch (error) {
+    if (isNotFoundError(error)) {
+      return { notFound: true };
+    }
 
-    return {
-      props: {
-        property,
-      },
-    };
-  } catch {
-
-    return {
-      props: {
-        property: null,
-        error: 'Failed to load property',
-      },
-    };
+    context.res.statusCode = 500;
+    return { props: { property: null } };
   }
 };

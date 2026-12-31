@@ -10,6 +10,7 @@ export const useUser = () => {
     data: userInfo,
     isLoading: userInfoLoading,
     error,
+    refetch,
   } = useQuery<UserInfo>({
     queryKey: ['user'],
     queryFn: () => userApi.getUserInfo(),
@@ -32,9 +33,9 @@ export const useUser = () => {
   return {
     data: userInfo || null,
     isLoading: status === 'loading' || userInfoLoading,
-    isAuthenticated: status === 'authenticated' && !!userInfo,
     session,
     error,
+    refetch,
   };
 };
 

@@ -4,80 +4,93 @@ import EditableInput from '@/components/common/EditableInput';
 import EditableSelect from '@/components/common/EditableSelect';
 import { useAIDescription } from '@/hooks/llm/useAIDescription';
 import { ButtonLoading } from '@/components/ui/Loading';
+import { PropertyKind } from '@/lib/llm/api';
+import { GeneratedListing } from '@/types/properties/generated-listing';
+
+type ListingType = 'rent' | 'sale';
+
+const PROPERTY_KIND_OPTIONS = [
+  { value: 'apartment', label: 'Apartment' },
+  { value: 'house', label: 'House' },
+  { value: 'studio', label: 'Studio' },
+  { value: 'room', label: 'Room' },
+];
+
+const LISTING_TYPE_OPTIONS = [
+  { value: 'rent', label: 'For Rent' },
+  { value: 'sale', label: 'For Sale' },
+];
+
+const FALLBACK_LOCATION = 'City Center';
+const MIN_ROOMS = 1;
+const MIN_AREA = 1;
+
+const EMPTY_FORM = {
+  shortDescription: '',
+  propertyType: 'apartment' as PropertyKind,
+  listingType: 'rent' as ListingType,
+  rooms: '2',
+  area: '50',
+  location: '',
+  price: '',
+  features: '',
+};
 
 interface AIDescriptionModalProps {
-  isOpen: boolean;
   onClose: () => void;
-  onGenerated: (data: {
-    title: string;
-    description: string;
-    tags: string[];
-    highlights: string[];
-    city?: string;
-    price?: number;
-  }) => void;
-  propertyType?: 'apartment' | 'house' | 'studio' | 'room';
+  onGenerated: (data: GeneratedListing) => void;
+  propertyType?: PropertyKind;
   location?: string;
 }
 
 const AIDescriptionModal: React.FC<AIDescriptionModalProps> = ({
-  isOpen,
   onClose,
   onGenerated,
   propertyType = 'apartment',
   location = '',
 }) => {
   const [formData, setFormData] = useState({
-    shortDescription: '',
-    propertyType: propertyType,
-    listingType: 'rent' as 'rent' | 'sale',
-    rooms: 2,
-    area: 50,
-    location: location,
-    price: '',
-    features: '',
+    ...EMPTY_FORM,
+    propertyType,
+    location,
   });
 
-  const { generateDescription, isGenerating } = useAIDescription();
+  const { mutate: generateDescription, isPending: isGenerating } =
+    useAIDescription();
 
-  const handleSubmit = async () => {
+  const updateField = <Key extends keyof typeof EMPTY_FORM>(
+    field: Key,
+    value: (typeof EMPTY_FORM)[Key]
+  ) => {
+    setFormData((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const handleSubmit = () => {
     if (!formData.shortDescription.trim()) {
       return;
     }
 
-    const result = await generateDescription({
-      propertyType: formData.propertyType,
-      listingType: formData.listingType,
-      rooms: formData.rooms,
-      area: formData.area,
-      location: formData.location || 'City Center',
-      price: formData.price ? parseInt(formData.price) : undefined,
-      features: formData.features,
-      additionalInfo: formData.shortDescription,
-    });
+    const price = Math.max(Number(formData.price), 0) || undefined;
 
-    if (result) {
-      onGenerated({
-        ...result,
-        ...(formData.location && { city: formData.location }),
-        ...(formData.price &&
-          parseInt(formData.price) > 0 && { price: parseInt(formData.price) }),
-      });
-      onClose();
-      setFormData({
-        shortDescription: '',
-        propertyType: 'apartment',
-        listingType: 'rent',
-        rooms: 2,
-        area: 50,
-        location: '',
-        price: '',
-        features: '',
-      });
-    }
+    generateDescription(
+      {
+        propertyType: formData.propertyType,
+        listingType: formData.listingType,
+        rooms: Math.max(Number(formData.rooms), MIN_ROOMS),
+        area: Math.max(Number(formData.area), MIN_AREA),
+        location: formData.location || FALLBACK_LOCATION,
+        price,
+        features: formData.features,
+        additionalInfo: formData.shortDescription,
+      },
+      {
+        onSuccess: ({ data }) => {
+          onGenerated({ ...data, ...(price && { price }) });
+          onClose();
+        },
+      }
+    );
   };
-
-  if (!isOpen) return null;
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[9999] p-4">
@@ -114,10 +127,7 @@ const AIDescriptionModal: React.FC<AIDescriptionModalProps> = ({
               <textarea
                 value={formData.shortDescription}
                 onChange={(e) =>
-                  setFormData((prev) => ({
-                    ...prev,
-                    shortDescription: e.target.value,
-                  }))
+                  updateField('shortDescription', e.target.value)
                 }
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
@@ -131,8 +141,8 @@ const AIDescriptionModal: React.FC<AIDescriptionModalProps> = ({
                 required
               />
               <p className="text-xs text-gray-500 mt-1">
-                💡 Describe key features, location advantages, recent
-                renovations, amenities, etc. Press Ctrl+Enter to generate.
+                Describe key features, location advantages, recent renovations,
+                amenities, etc. Press Ctrl+Enter to generate.
               </p>
             </div>
 
@@ -144,38 +154,20 @@ const AIDescriptionModal: React.FC<AIDescriptionModalProps> = ({
                 <EditableSelect
                   fieldName="propertyType"
                   label="Property Type"
-                  options={[
-                    { value: 'apartment', label: 'Apartment' },
-                    { value: 'house', label: 'House' },
-                    { value: 'studio', label: 'Studio' },
-                    { value: 'room', label: 'Room' },
-                  ]}
+                  options={PROPERTY_KIND_OPTIONS}
                   value={formData.propertyType}
                   onChange={(e) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      propertyType: e.target.value as
-                        | 'apartment'
-                        | 'house'
-                        | 'studio'
-                        | 'room',
-                    }))
+                    updateField('propertyType', e.target.value as PropertyKind)
                   }
                 />
 
                 <EditableSelect
                   fieldName="listingType"
                   label="Listing Type"
-                  options={[
-                    { value: 'rent', label: 'For Rent' },
-                    { value: 'sale', label: 'For Sale' },
-                  ]}
+                  options={LISTING_TYPE_OPTIONS}
                   value={formData.listingType}
                   onChange={(e) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      listingType: e.target.value as 'rent' | 'sale',
-                    }))
+                    updateField('listingType', e.target.value as ListingType)
                   }
                 />
 
@@ -184,13 +176,8 @@ const AIDescriptionModal: React.FC<AIDescriptionModalProps> = ({
                   label="Rooms"
                   type="number"
                   placeholder="2"
-                  value={formData.rooms.toString()}
-                  onChange={(e) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      rooms: parseInt(e.target.value) || 1,
-                    }))
-                  }
+                  value={formData.rooms}
+                  onChange={(e) => updateField('rooms', e.target.value)}
                 />
 
                 <EditableInput
@@ -198,13 +185,8 @@ const AIDescriptionModal: React.FC<AIDescriptionModalProps> = ({
                   label="Area (m²)"
                   type="number"
                   placeholder="50"
-                  value={formData.area.toString()}
-                  onChange={(e) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      area: parseInt(e.target.value) || 30,
-                    }))
-                  }
+                  value={formData.area}
+                  onChange={(e) => updateField('area', e.target.value)}
                 />
 
                 <EditableInput
@@ -213,26 +195,16 @@ const AIDescriptionModal: React.FC<AIDescriptionModalProps> = ({
                   type="text"
                   placeholder="City, District"
                   value={formData.location}
-                  onChange={(e) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      location: e.target.value,
-                    }))
-                  }
+                  onChange={(e) => updateField('location', e.target.value)}
                 />
 
                 <EditableInput
                   fieldName="price"
-                  label="Price (PLN)"
-                  type="text"
+                  label="Price (USD)"
+                  type="number"
                   placeholder="2500"
                   value={formData.price}
-                  onChange={(e) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      price: e.target.value,
-                    }))
-                  }
+                  onChange={(e) => updateField('price', e.target.value)}
                 />
               </div>
 
@@ -243,12 +215,7 @@ const AIDescriptionModal: React.FC<AIDescriptionModalProps> = ({
                   type="text"
                   placeholder="balcony, garage, AC, garden, elevator..."
                   value={formData.features}
-                  onChange={(e) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      features: e.target.value,
-                    }))
-                  }
+                  onChange={(e) => updateField('features', e.target.value)}
                 />
               </div>
             </div>

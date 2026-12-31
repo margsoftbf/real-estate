@@ -8,10 +8,10 @@ interface PropertyHeaderProps {
 const PropertyHeader = ({ property }: PropertyHeaderProps) => {
   return (
     <div className="mb-4">
-      <h1 className="text-2xl md:text-3xl font-bold text-gray-900 mt-2 mb-1 font-jakarta">
+      <h1 className="text-2xl md:text-3xl font-bold text-gray-900 mt-2 mb-1">
         {property.title || 'Property'}
       </h1>
-      <p className="text-primary-black/50 text-sm md:text-base">
+      <p className="text-primary-black/60 text-sm md:text-base">
         {property.city}, {property.country}
       </p>
     </div>

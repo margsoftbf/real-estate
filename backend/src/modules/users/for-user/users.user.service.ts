@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { User } from '../entities/user.entity';
 import { UserReadInfoDto } from './dto/user-read-info-response.dto';
-import { UpdateUserDto } from './dto/user-update-response.dto';
+import { UpdateUserDto } from './dto/user-update.dto';
 import { ExceptionConstants } from '../../../exceptions';
 
 @Injectable()

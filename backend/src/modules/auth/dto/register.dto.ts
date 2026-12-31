@@ -1,14 +1,20 @@
 import {
+  Equals,
   IsBoolean,
   IsEmail,
-  IsEnum,
+  IsIn,
   IsOptional,
   IsString,
   MaxLength,
   MinLength,
 } from 'class-validator';
-import { Transform } from 'class-transformer';
+import { Lowercase } from '../../../utils/lowercase.decorator';
 import { UserRole } from '../../users/entities/user.entity';
+
+export const SELF_REGISTRATION_ROLES = [
+  UserRole.LANDLORD,
+  UserRole.TENANT,
+] as const;
 
 export class RegisterDto {
   @IsOptional()
@@ -24,7 +30,7 @@ export class RegisterDto {
   lastName?: string;
 
   @IsEmail()
-  @Transform(({ value }) => value.toLowerCase())
+  @Lowercase()
   email: string;
 
   @IsString()
@@ -32,10 +38,10 @@ export class RegisterDto {
   @MaxLength(255)
   password: string;
 
-  @IsEnum(UserRole)
-  role: UserRole;
+  @IsIn(SELF_REGISTRATION_ROLES)
+  role: (typeof SELF_REGISTRATION_ROLES)[number];
 
-  @IsBoolean()
+  @Equals(true)
   privacyConsent: boolean;
 
   @IsOptional()

@@ -1,5 +1,4 @@
 services:
-  # PostgreSQL Database
   postgres:
     image: postgres:15-alpine
     container_name: real-estate-postgres
@@ -8,75 +7,76 @@ services:
       POSTGRES_DB: real_estate
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
-      POSTGRES_HOST_AUTH_METHOD: trust
     volumes:
       - postgres_data:/var/lib/postgresql/data
     ports:
-      - '5432:5432'
-    networks:
-      - real-estate-network
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d real_estate"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
-  # Backend Service
+  mailpit:
+    image: axllent/mailpit:v1.21
+    container_name: real-estate-mailpit
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8025:8025"
+
   backend:
     build:
       context: ./backend
-      dockerfile: Dockerfile
     container_name: real-estate-backend
     restart: unless-stopped
     ports:
-      - '3001:3000'
+      - "127.0.0.1:3001:3001"
     environment:
       NODE_ENV: development
       DATABASE_URL: postgresql://postgres:postgres@postgres:5432/real_estate
-      JWT_SECRET: your-jwt-secret-here
-      PORT: 3000
+      JWT_SECRET: local-development-secret
+      JWT_EXPIRES_IN: 1d
+      PORT: 3001
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-not-configured}
+      FRONTEND_URL: http://localhost:3000
+      SMTP_URL: smtp://mailpit:1025
+      EMAIL_FROM: Real Estate <no-reply@example.com>
+    command: sh -c "yarn seed && yarn start:dev"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3001/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 60s
     volumes:
       - ./backend:/app
       - /app/node_modules
     depends_on:
-      - postgres
-    networks:
-      - real-estate-network
+      postgres:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
 
-  # Frontend Service
   frontend:
     build:
       context: ./frontend
-      dockerfile: Dockerfile
     container_name: real-estate-frontend
     restart: unless-stopped
     ports:
-      - '3000:3000'
+      - "127.0.0.1:3000:3000"
     environment:
       NODE_ENV: development
-      NEXT_PUBLIC_API_URL: http://backend:3001
+      NEXT_PUBLIC_API_URL: http://localhost:3001
+      API_INTERNAL_URL: http://backend:3001
       NEXTAUTH_URL: http://localhost:3000
-      NEXTAUTH_SECRET: your-nextauth-secret-here
+      NEXTAUTH_SECRET: local-development-secret
     volumes:
       - ./frontend:/app
       - /app/node_modules
       - /app/.next
     depends_on:
-      - backend
-    networks:
-      - real-estate-network
-
-  # Redis (for caching and sessions)
-  redis:
-    image: redis:7-alpine
-    container_name: real-estate-redis
-    restart: unless-stopped
-    ports:
-      - '6379:6379'
-    volumes:
-      - redis_data:/data
-    networks:
-      - real-estate-network
-
-networks:
-  real-estate-network:
-    driver: bridge
+      backend:
+        condition: service_healthy
 
 volumes:
   postgres_data:
-  redis_data:

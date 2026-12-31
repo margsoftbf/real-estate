@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import Image from 'next/image';
+import PropertyImage from '@/components/shared/PropertyImage';
 import {
   CloseOutline,
   ChevronLeftOutline,
@@ -92,7 +92,7 @@ const PhotoModal = ({
 
       <div className="flex items-center justify-center h-full px-4 py-16">
         <div className="relative w-full h-full max-w-5xl max-h-full">
-          <Image
+          <PropertyImage
             src={photos[currentIndex]}
             alt={`${propertyTitle} - Photo ${currentIndex + 1}`}
             fill
@@ -135,7 +135,7 @@ const PhotoModal = ({
                       : 'border-transparent hover:border-gray-400'
                   }`}
                 >
-                  <Image
+                  <PropertyImage
                     src={photo}
                     alt={`Thumbnail ${index + 1}`}
                     fill

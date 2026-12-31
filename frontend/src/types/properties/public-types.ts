@@ -42,21 +42,24 @@ export interface PropertyPublicOwnerDto {
   avatarUrl: string | null;
 }
 
-export interface PropertyPublicDto {
+export interface PropertyPublicListItemDto {
   slug: string;
   type: PropertyType;
   price: number;
   city: string;
   country: string;
-  latitude?: number | null;
-  longitude?: number | null;
   title: string | null;
   photos: string[];
   description: string | null;
   features: PropertyFeatures | null;
   isPopular: boolean;
-  priceHistory?: PropertyPriceHistory[];
   createdAt: string;
   updatedAt: string;
+}
+
+export interface PropertyPublicDto extends PropertyPublicListItemDto {
+  latitude?: number | null;
+  longitude?: number | null;
+  priceHistory?: PropertyPriceHistory[];
   owner: PropertyPublicOwnerDto;
 }

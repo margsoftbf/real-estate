@@ -12,8 +12,7 @@ describe('Button', () => {
   it('should have primary variant by default', () => {
     render(<Button>Test</Button>);
     const button = screen.getByRole('button');
-    expect(button).toHaveClass('border-primary-violet-dark');
-    expect(button).toHaveStyle({ color: 'rgb(255, 255, 255)' });
+    expect(button).toHaveClass('bg-primary-violet-dark', 'text-white');
   });
 
   it('should apply outline variant correctly', () => {
@@ -44,6 +43,22 @@ describe('Button', () => {
 
     expect(button).toBeDisabled();
     expect(button).toHaveClass('disabled:opacity-50');
+  });
+
+  it('keeps readable text in the secondary variant', () => {
+    render(<Button variant="secondary">Test</Button>);
+    expect(screen.getByRole('button')).toHaveClass(
+      'bg-secondary-violet',
+      'text-white'
+    );
+  });
+
+  it('shows a ring when focused with the keyboard', () => {
+    render(<Button>Test</Button>);
+    expect(screen.getByRole('button')).toHaveClass(
+      'focus-visible:ring-2',
+      'focus-visible:ring-primary-violet'
+    );
   });
 
   it('should apply custom className', () => {

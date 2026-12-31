@@ -1,12 +1,35 @@
 import React from 'react';
 import EditableInput from '@/components/common/EditableInput';
 import EditableSelect from '@/components/common/EditableSelect';
+import {
+  HEATING_OPTIONS,
+  HOME_TYPE_OPTIONS,
+  LAUNDRY_OPTIONS,
+} from '@/config/propertyOptions';
 import { PropertyFeatures } from '@/types/properties/public-types';
+
+const AMENITY_OPTIONS = [
+  { key: 'furnished', label: 'Furnished' },
+  { key: 'petsAllowed', label: 'Pets Allowed' },
+  { key: 'smokingAllowed', label: 'Smoking Allowed' },
+  { key: 'balcony', label: 'Balcony' },
+  { key: 'garden', label: 'Garden' },
+  { key: 'garage', label: 'Garage' },
+  { key: 'elevator', label: 'Elevator' },
+  { key: 'airConditioning', label: 'Air Conditioning' },
+  { key: 'dishwasher', label: 'Dishwasher' },
+  { key: 'washerDryer', label: 'Washer/Dryer' },
+  { key: 'internet', label: 'Internet' },
+  { key: 'cable', label: 'Cable TV' },
+] as const;
 
 interface PropertyFeaturesSectionProps {
   features: PropertyFeatures;
   validationErrors: Record<string, string>;
-  onFeatureChange: (field: string, value: string | number | boolean) => void;
+  onFeatureChange: (
+    field: string,
+    value: string | number | boolean | undefined
+  ) => void;
 }
 
 const PropertyFeaturesSection: React.FC<PropertyFeaturesSectionProps> = ({
@@ -14,43 +37,6 @@ const PropertyFeaturesSection: React.FC<PropertyFeaturesSectionProps> = ({
   validationErrors,
   onFeatureChange,
 }) => {
-  const homeTypeOptions = [
-    { value: 'apartment', label: 'Apartment' },
-    { value: 'house', label: 'House' },
-    { value: 'condo', label: 'Condo' },
-    { value: 'townhouse', label: 'Townhouse' },
-    { value: 'studio', label: 'Studio' },
-  ];
-
-  const laundryOptions = [
-    { value: 'none', label: 'None' },
-    { value: 'in-unit', label: 'In Unit' },
-    { value: 'shared', label: 'Shared' },
-  ];
-
-  const heatingOptions = [
-    { value: 'central', label: 'Central' },
-    { value: 'electric', label: 'Electric' },
-    { value: 'gas', label: 'Gas' },
-    { value: 'oil', label: 'Oil' },
-    { value: 'none', label: 'None' },
-  ];
-
-  const amenityOptions = [
-    { key: 'furnished', label: 'Furnished' },
-    { key: 'petsAllowed', label: 'Pets Allowed' },
-    { key: 'smokingAllowed', label: 'Smoking Allowed' },
-    { key: 'balcony', label: 'Balcony' },
-    { key: 'garden', label: 'Garden' },
-    { key: 'garage', label: 'Garage' },
-    { key: 'elevator', label: 'Elevator' },
-    { key: 'airConditioning', label: 'Air Conditioning' },
-    { key: 'dishwasher', label: 'Dishwasher' },
-    { key: 'washerDryer', label: 'Washer/Dryer' },
-    { key: 'internet', label: 'Internet' },
-    { key: 'cable', label: 'Cable TV' },
-  ];
-
   return (
     <div className="bg-white rounded-lg shadow-sm border p-6">
       <h2 className="text-xl font-semibold mb-6">Property Features</h2>
@@ -91,14 +77,16 @@ const PropertyFeaturesSection: React.FC<PropertyFeaturesSectionProps> = ({
           placeholder="0"
           type="number"
           value={features?.parkingSpaces?.toString() || '0'}
-          onChange={(e) => onFeatureChange('parkingSpaces', Number(e.target.value))}
+          onChange={(e) =>
+            onFeatureChange('parkingSpaces', Number(e.target.value))
+          }
           error={validationErrors['features.parkingSpaces']}
         />
 
         <EditableSelect
           fieldName="homeType"
           label="Home Type"
-          options={homeTypeOptions}
+          options={HOME_TYPE_OPTIONS}
           value={features?.homeType || 'apartment'}
           onChange={(e) => onFeatureChange('homeType', e.target.value)}
           error={validationErrors['features.homeType']}
@@ -110,14 +98,19 @@ const PropertyFeaturesSection: React.FC<PropertyFeaturesSectionProps> = ({
           placeholder="e.g., 2020"
           type="number"
           value={features?.yearBuilt?.toString() || ''}
-          onChange={(e) => onFeatureChange('yearBuilt', Number(e.target.value))}
+          onChange={(e) =>
+            onFeatureChange(
+              'yearBuilt',
+              e.target.value ? Number(e.target.value) : undefined
+            )
+          }
           error={validationErrors['features.yearBuilt']}
         />
 
         <EditableSelect
           fieldName="laundry"
           label="Laundry"
-          options={laundryOptions}
+          options={LAUNDRY_OPTIONS}
           value={features?.laundry || 'none'}
           onChange={(e) => onFeatureChange('laundry', e.target.value)}
           error={validationErrors['features.laundry']}
@@ -126,7 +119,7 @@ const PropertyFeaturesSection: React.FC<PropertyFeaturesSectionProps> = ({
         <EditableSelect
           fieldName="heating"
           label="Heating"
-          options={heatingOptions}
+          options={HEATING_OPTIONS}
           value={features?.heating || 'central'}
           onChange={(e) => onFeatureChange('heating', e.target.value)}
           error={validationErrors['features.heating']}
@@ -136,17 +129,15 @@ const PropertyFeaturesSection: React.FC<PropertyFeaturesSectionProps> = ({
       <div className="mt-8">
         <h3 className="text-lg font-medium mb-4">Amenities</h3>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          {amenityOptions.map(({ key, label }) => (
+          {AMENITY_OPTIONS.map(({ key, label }) => (
             <label
               key={key}
               className="flex items-center space-x-2 cursor-pointer"
             >
               <input
                 type="checkbox"
-                checked={(features?.[key as keyof PropertyFeatures] as boolean) || false}
-                onChange={(e) =>
-                  onFeatureChange(key, e.target.checked)
-                }
+                checked={features?.[key] ?? false}
+                onChange={(e) => onFeatureChange(key, e.target.checked)}
                 className="rounded border-purple-300 text-primary-violet focus:ring-primary-violet h-4 w-4"
               />
               <span className="text-sm text-primary-black">{label}</span>

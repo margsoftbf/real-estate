@@ -3,9 +3,18 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import BasicInformationSection from './BasicInformationSection';
 import { PropertyType } from '@/types/properties/public-types';
 
-
 vi.mock('@/components/common/EditableCitySearch', () => ({
-  default: ({ label, value, onChange, placeholder }: { label: string, value: string, onChange: (value: string) => void, placeholder: string }) => (
+  default: ({
+    label,
+    value,
+    onChange,
+    placeholder,
+  }: {
+    label: string;
+    value: string;
+    onChange: (value: string) => void;
+    placeholder: string;
+  }) => (
     <div>
       <label>{label}</label>
       <input
@@ -18,9 +27,16 @@ vi.mock('@/components/common/EditableCitySearch', () => ({
   ),
 }));
 
-
 vi.mock('@/components/shared/LocationMap', () => ({
-  default: ({ latitude, longitude, cityName }: { latitude: number, longitude: number, cityName: string }) => (
+  default: ({
+    latitude,
+    longitude,
+    cityName,
+  }: {
+    latitude: number;
+    longitude: number;
+    cityName: string;
+  }) => (
     <div data-testid="location-map">
       Map: {cityName} ({latitude}, {longitude})
     </div>
@@ -34,7 +50,7 @@ describe('BasicInformationSection', () => {
     city: 'New York',
     country: 'USA',
     latitude: 40.7128,
-    longitude: -74.0060,
+    longitude: -74.006,
     title: 'Test Property',
     description: 'Test Description',
     photos: [''],
@@ -65,7 +81,9 @@ describe('BasicInformationSection', () => {
     render(<BasicInformationSection {...mockProps} />);
 
     expect(screen.getByTestId('location-map')).toBeInTheDocument();
-    expect(screen.getByText('Map: New York (40.7128, -74.006)')).toBeInTheDocument();
+    expect(
+      screen.getByText('Map: New York (40.7128, -74.006)')
+    ).toBeInTheDocument();
   });
 
   it('should not display location map when coordinates are not available', () => {
@@ -113,15 +131,14 @@ describe('BasicInformationSection', () => {
     render(<BasicInformationSection {...propsWithErrors} />);
 
     expect(screen.getByText('Title is required')).toBeInTheDocument();
-    expect(screen.getByText('Price must be greater than 0')).toBeInTheDocument();
+    expect(
+      screen.getByText('Price must be greater than 0')
+    ).toBeInTheDocument();
   });
 
   it('should show correct price label based on property type', () => {
-    // Test rental property
     render(<BasicInformationSection {...mockProps} />);
     expect(screen.getByText('Price * (per month)')).toBeInTheDocument();
-
-    // Test sale property
     const saleProps = {
       ...mockProps,
       formData: { ...mockFormData, type: PropertyType.SELL },

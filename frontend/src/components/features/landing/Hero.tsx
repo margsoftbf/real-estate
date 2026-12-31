@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import Image from 'next/image';
 import SearchOutline from '@/assets/icons/SearchOutline';
 import heroMapImage from '@/assets/hero-map.png';
@@ -15,34 +15,17 @@ import HeroText from './Hero/HeroText';
 import HeroSearchBar from './Hero/HeroSearchBar';
 import HeroIcon from './Hero/HeroIcon';
 import PropertyCard from '@/components/shared/Property/PropertyCard';
-import { PropertyPublicDto } from '@/types/properties';
 import { propertiesApi } from '@/lib/properties/api';
+import { propertyQueryKeys } from '@/lib/properties/query-keys';
+
+const HERO_QUERY = { limit: 2, page: 1 };
 
 const Hero = () => {
-  const [heroProperties, setHeroProperties] = useState<PropertyPublicDto[]>([]);
-  const [isLoadingProperties, setIsLoadingProperties] = useState(true);
-
-  useEffect(() => {
-    const fetchHeroProperties = async () => {
-      try {
-        setIsLoadingProperties(true);
-        const response = await propertiesApi.findAll({
-          limit: 2,
-          page: 1,
-        });
-        setHeroProperties(response.data);
-      } catch {
-        // Error handled by empty state
-      } finally {
-        setIsLoadingProperties(false);
-      }
-    };
-
-    fetchHeroProperties();
-  }, []);
-
-  const mockProperty1 = heroProperties[0];
-  const mockProperty2 = heroProperties[1];
+  const { data } = useQuery({
+    queryKey: propertyQueryKeys.list(HERO_QUERY),
+    queryFn: () => propertiesApi.findAll(HERO_QUERY),
+  });
+  const [firstProperty, secondProperty] = data?.data ?? [];
 
   return (
     <section className="relative bg-gradient-to-b from-purple-50 via-purple-50 via-80% lg:via-90% to-white to-95% lg:to-100% overflow-hidden">
@@ -60,16 +43,16 @@ const Hero = () => {
               <HeroIcon
                 mainIcon={<TenantsBold className="w-8 h-8 text-white" />}
                 secondaryIcon={<KeyOutline className="w-4 h-4" color="white" />}
-                title="50k+ renters"
-                description="believe in our service"
+                title="Tenants"
+                description="apply online"
               />
               <HeroIcon
                 mainIcon={<ApartmentBold className="w-8 h-8 text-white" />}
                 secondaryIcon={
                   <SearchOutline className="w-4 h-4" color="white" />
                 }
-                title="10k+ properties"
-                description="ready for occupancy"
+                title="Landlords"
+                description="list for free"
               />
             </div>
           </motion.div>
@@ -93,15 +76,15 @@ const Hero = () => {
             <HouseDot className="absolute z-30 right-56 top-88 w-16 h-24" />
             <LineAToB className="absolute z-20 right-26 top-28 w-48 h-72" />
 
-            {!isLoadingProperties && mockProperty1 && (
+            {firstProperty && (
               <div className="absolute top-40 left-2 z-40 transform scale-80">
-                <PropertyCard property={mockProperty1} priority={true} />
+                <PropertyCard property={firstProperty} priority={true} />
               </div>
             )}
 
-            {!isLoadingProperties && mockProperty2 && (
+            {secondProperty && (
               <div className="absolute -bottom-10 right-4 z-40 transform scale-60">
-                <PropertyCard property={mockProperty2} />
+                <PropertyCard property={secondProperty} />
               </div>
             )}
 

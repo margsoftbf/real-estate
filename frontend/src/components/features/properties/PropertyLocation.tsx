@@ -9,21 +9,26 @@ interface PropertyLocationProps {
 }
 
 const PropertyLocation = ({ property }: PropertyLocationProps) => {
-  const latitude = typeof property.latitude === 'string' ? parseFloat(property.latitude) : property.latitude;
-  const longitude = typeof property.longitude === 'string' ? parseFloat(property.longitude) : property.longitude;
-  
-  const hasCoordinates = latitude !== null && 
-                        longitude !== null && 
-                        latitude !== undefined && 
-                        longitude !== undefined &&
-                        !isNaN(latitude) && 
-                        !isNaN(longitude);
-  
+  const latitude =
+    typeof property.latitude === 'string'
+      ? parseFloat(property.latitude)
+      : property.latitude;
+  const longitude =
+    typeof property.longitude === 'string'
+      ? parseFloat(property.longitude)
+      : property.longitude;
+
+  const hasCoordinates =
+    latitude !== null &&
+    longitude !== null &&
+    latitude !== undefined &&
+    longitude !== undefined &&
+    !isNaN(latitude) &&
+    !isNaN(longitude);
+
   return (
     <div className="mb-6">
-      <h2 className="text-xl font-semibold text-gray-900 mb-4">
-        Location
-      </h2>
+      <h2 className="text-xl font-semibold text-gray-900 mb-4">Location</h2>
       <div className="bg-gray-50 rounded-lg p-4">
         <div className="relative h-48 rounded-lg overflow-hidden mb-3">
           {hasCoordinates ? (

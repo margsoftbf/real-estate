@@ -2,7 +2,8 @@ import React from 'react';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
 import AppLayout from '@/components/layout/AppLayout';
-import { useUser } from '@/hooks/auth/useUser';
+import { useLandlordPage } from '@/hooks/auth/useLandlordPage';
+import ErrorState from '@/components/shared/ErrorState';
 import LoadingState from '@/components/shared/LoadingState';
 import { ButtonLoading } from '@/components/ui/Loading';
 import Button from '@/components/ui/Button/Button';
@@ -17,20 +18,28 @@ import {
 
 const AddListingPage = () => {
   const router = useRouter();
-  const { data: userInfo, isLoading: userLoading } = useUser();
-  
+  const {
+    landlord: userInfo,
+    isLoading: userLoading,
+    isError: isUserError,
+    refetch: refetchUser,
+  } = useLandlordPage();
+
   const {
     formData,
     validationErrors,
     isSubmitting,
-    
+    isUploadingPhotos,
+    photoUploadErrors,
+
     handleChange,
     handleCity,
     handleFeature,
     handlePhoto,
     addPhoto,
     removePhoto,
-    
+    uploadPhotos,
+
     handleSubmit,
     handleAI,
   } = useAddProperty();
@@ -39,7 +48,13 @@ const AddListingPage = () => {
     return <LoadingState />;
   }
 
-  if (!userInfo || userInfo.role !== 'landlord') {
+  if (isUserError) {
+    return (
+      <ErrorState error="Failed to load your account." onRetry={refetchUser} />
+    );
+  }
+
+  if (!userInfo) {
     return null;
   }
 
@@ -58,10 +73,13 @@ const AddListingPage = () => {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-8" noValidate>
-          
           <AIGeneratorSection
-            propertyType={formData.features?.homeType as 'apartment' | 'house' | 'studio' | 'room' || 'apartment'}
-            location={formData.city ? `${formData.city}${formData.country ? `, ${formData.country}` : ''}` : 'Your Location'}
+            homeType={formData.features?.homeType}
+            location={
+              formData.city
+                ? `${formData.city}${formData.country ? `, ${formData.country}` : ''}`
+                : ''
+            }
             onDescriptionGenerated={handleAI}
           />
 
@@ -78,6 +96,9 @@ const AddListingPage = () => {
             onPhotoChange={handlePhoto}
             onAddPhoto={addPhoto}
             onRemovePhoto={removePhoto}
+            isUploading={isUploadingPhotos}
+            uploadErrors={photoUploadErrors}
+            onUploadPhotos={uploadPhotos}
           />
 
           <PropertyFeaturesSection
@@ -102,7 +123,7 @@ const AddListingPage = () => {
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={isSubmitting}>
+            <Button type="submit" disabled={isSubmitting || isUploadingPhotos}>
               {isSubmitting ? (
                 <div className="flex items-center space-x-2">
                   <ButtonLoading />

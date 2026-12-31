@@ -1,11 +1,12 @@
 import { BaseApiClient } from '@/lib/base-api';
 import { BasePaginatedResponse } from '@/types/api';
+import { PropertyEventDto } from '../history';
+import { buildPropertyQueryString, PropertyQuery } from '../query';
 import {
   PropertyType,
   PropertyFeatures,
   PropertyPriceHistory,
 } from '@/types/properties/public-types';
-
 
 class PropertiesLandlordApi extends BaseApiClient {
   private readonly baseEndpoint = '/landlord/properties';
@@ -18,36 +19,31 @@ class PropertiesLandlordApi extends BaseApiClient {
   }
 
   async findAll(
-    query: LandlordPropertyQuery = {}
+    query: PropertyQuery = {}
   ): Promise<BasePaginatedResponse<PropertyLandlordDto>> {
-    const searchParams = new URLSearchParams();
-
-    if (query.page) searchParams.append('page', query.page.toString());
-    if (query.limit) searchParams.append('limit', query.limit.toString());
-    if (query.sortBy) searchParams.append('sortBy', query.sortBy);
-    if (query.search) searchParams.append('search', query.search);
-
-    if (query.filter) {
-      Object.entries(query.filter).forEach(([key, value]) => {
-        if (value !== undefined && value !== null) {
-          searchParams.append(`filter.${key}`, value.toString());
-        }
-      });
-    }
-
-    const queryString = searchParams.toString();
+    const queryString = buildPropertyQueryString(query);
     const endpoint = `${this.baseEndpoint}${queryString ? `?${queryString}` : ''}`;
 
     return this.request<BasePaginatedResponse<PropertyLandlordDto>>(endpoint);
+  }
+
+  async getStats(): Promise<PropertyLandlordStats> {
+    return this.request<PropertyLandlordStats>(`${this.baseEndpoint}/stats`);
   }
 
   async findOne(slug: string): Promise<PropertyLandlordDto> {
     return this.request<PropertyLandlordDto>(`${this.baseEndpoint}/${slug}`);
   }
 
+  async findHistory(slug: string): Promise<PropertyEventDto[]> {
+    return this.request<PropertyEventDto[]>(
+      `${this.baseEndpoint}/${slug}/history`
+    );
+  }
+
   async update(
     slug: string,
-    data: PropertyLandlordUpdateDto
+    data: PropertyLandlordUpdateRequest
   ): Promise<PropertyLandlordDto> {
     return this.request<PropertyLandlordDto>(`${this.baseEndpoint}/${slug}`, {
       method: 'PATCH',
@@ -83,6 +79,32 @@ export interface PropertyLandlordCreateDto {
 
 export type PropertyLandlordUpdateDto = Partial<PropertyLandlordCreateDto>;
 
+export type PropertyLandlordUpdateRequest = Omit<
+  PropertyLandlordUpdateDto,
+  'latitude' | 'longitude'
+> & {
+  latitude?: number | null;
+  longitude?: number | null;
+};
+
+export interface PropertyLandlordStats {
+  totalCount: number;
+  rentCount: number;
+  saleCount: number;
+  activeCount: number;
+  activeRentCount: number;
+  averagePrice: number | null;
+  averageRent: number | null;
+}
+
+export interface PropertyInterestDto {
+  saved: number;
+  inquiries: number;
+  applications: number;
+}
+
+export type AvailabilityStatus = 'available' | 'rented' | 'archived';
+
 export interface PropertyLandlordDto {
   slug: string;
   type: PropertyType;
@@ -98,20 +120,9 @@ export interface PropertyLandlordDto {
   priceHistory: PropertyPriceHistory[];
   isPopular: boolean;
   isActive: boolean;
+  availabilityStatus: AvailabilityStatus;
+  blockReason: string | null;
+  interest?: PropertyInterestDto;
   createdAt: string;
   updatedAt: string;
-}
-
-export interface LandlordPropertyQuery {
-  page?: number;
-  limit?: number;
-  sortBy?: string;
-  search?: string;
-  filter?: {
-    type?: PropertyType;
-    city?: string;
-    country?: string;
-    isPopular?: boolean;
-    isActive?: boolean;
-  };
 }

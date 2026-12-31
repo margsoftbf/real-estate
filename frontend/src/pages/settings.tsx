@@ -1,12 +1,11 @@
 import React from 'react';
 import Head from 'next/head';
 import AppLayout from '@/components/layout/AppLayout';
-import Toast from '@/components/ui/Toast/Toast';
 import { useSettings } from '@/hooks/settings/useSettings';
 import {
   ProfileTab,
   AccountTab,
-  NotificationsTab,
+  ChangePasswordForm,
   SettingsLayout,
 } from '@/components/features/settings';
 
@@ -17,13 +16,9 @@ const SettingsPage = () => {
     isPending,
     activeTab,
     formData,
-    notifications,
-    toasts,
     setActiveTab,
     handleInputChange,
-    handleNotificationChange,
     handleSaveChanges,
-    removeToast,
   } = useSettings();
 
   if (isLoading) {
@@ -47,7 +42,6 @@ const SettingsPage = () => {
   const tabs = [
     { id: 'profile', label: 'Profile' },
     { id: 'account', label: 'My Account' },
-    { id: 'notifications', label: 'Notifications' },
   ];
 
   const renderTabContent = () => {
@@ -59,15 +53,11 @@ const SettingsPage = () => {
       case 'account':
         return (
           <AccountTab
-            formData={{ email: formData.email }}
-            onInputChange={handleInputChange}
-          />
-        );
-      case 'notifications':
-        return (
-          <NotificationsTab
-            notifications={notifications}
-            onNotificationChange={handleNotificationChange}
+            email={userInfo.email}
+            marketingConsent={formData.marketingConsent}
+            onMarketingConsentChange={(isAccepted) =>
+              handleInputChange('marketingConsent', isAccepted)
+            }
           />
         );
       default:
@@ -87,19 +77,10 @@ const SettingsPage = () => {
         tabs={tabs}
         onSave={handleSaveChanges}
         isPending={isPending}
+        footer={activeTab === 'account' && <ChangePasswordForm />}
       >
         {renderTabContent()}
       </SettingsLayout>
-
-      {toasts.map((toast) => (
-        <Toast
-          key={toast.id}
-          message={toast.message}
-          type={toast.type}
-          duration={2000}
-          onClose={() => removeToast(toast.id)}
-        />
-      ))}
     </AppLayout>
   );
 };
