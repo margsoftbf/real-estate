@@ -1,18 +1,25 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
+const MapContainer = dynamic(
+  () => import('react-leaflet').then((mod) => mod.MapContainer),
+  {
+    ssr: false,
+  }
+);
 
-// Dynamically import map components to avoid SSR issues
-const MapContainer = dynamic(() => import('react-leaflet').then((mod) => mod.MapContainer), {
-  ssr: false,
-});
+const TileLayer = dynamic(
+  () => import('react-leaflet').then((mod) => mod.TileLayer),
+  {
+    ssr: false,
+  }
+);
 
-const TileLayer = dynamic(() => import('react-leaflet').then((mod) => mod.TileLayer), {
-  ssr: false,
-});
-
-const Marker = dynamic(() => import('react-leaflet').then((mod) => mod.Marker), {
-  ssr: false,
-});
+const Marker = dynamic(
+  () => import('react-leaflet').then((mod) => mod.Marker),
+  {
+    ssr: false,
+  }
+);
 
 const Popup = dynamic(() => import('react-leaflet').then((mod) => mod.Popup), {
   ssr: false,
@@ -36,37 +43,41 @@ export const LocationMap = ({
   longitude,
   cityName,
   zoom = 13,
-  height = "300px",
-  className = ""
+  height = '300px',
+  className = '',
 }: LocationMapProps) => {
+  const [isMounted, setIsMounted] = useState(false);
   useEffect(() => {
-    // Import Leaflet CSS dynamically
+    setIsMounted(true);
+
     const link = document.createElement('link');
     link.rel = 'stylesheet';
     link.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
     document.head.appendChild(link);
 
-    if (typeof window !== 'undefined') {
-      import('leaflet').then((L) => {
-        delete (L.Icon.Default.prototype as { _getIconUrl?: unknown })._getIconUrl;
+    import('leaflet').then((L) => {
+      delete (L.Icon.Default.prototype as { _getIconUrl?: unknown })
+        ._getIconUrl;
 
-        L.Icon.Default.mergeOptions({
-          iconRetinaUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-icon-2x.png',
-          iconUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-icon.png',
-          shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png',
-        });
+      L.Icon.Default.mergeOptions({
+        iconRetinaUrl:
+          'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-icon-2x.png',
+        iconUrl:
+          'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-icon.png',
+        shadowUrl:
+          'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png',
       });
-    }
+    });
 
     return () => {
       const links = document.querySelectorAll('link[href*="leaflet.css"]');
-      links.forEach(link => link.remove());
+      links.forEach((link) => link.remove());
     };
   }, []);
 
-  if (typeof window === 'undefined') {
+  if (!isMounted) {
     return (
-      <div 
+      <div
         className={`bg-gray-200 rounded-lg flex items-center justify-center ${className}`}
         style={{ height }}
       >
@@ -76,7 +87,10 @@ export const LocationMap = ({
   }
 
   return (
-    <div className={`rounded-lg overflow-hidden ${className}`} style={{ height }}>
+    <div
+      className={`rounded-lg overflow-hidden ${className}`}
+      style={{ height }}
+    >
       <MapContainer
         center={[latitude, longitude]}
         zoom={zoom}

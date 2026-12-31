@@ -11,19 +11,21 @@ const tabs: { key: TabKey; label: string }[] = [
 
 const tabContent: Record<
   TabKey,
-  { title: string; description: string; button: string }
+  { title: string; description: string; button: string; href: string }
 > = {
   tenants: {
     title: 'We make it easy for tenants and landlords.',
     description:
-      'Whether it is selling your current home, getting financing, or buying a new home, we make it easy and efficient. The best part? You will save a bunch of money and time with our services.',
+      'Compare homes on one list, check the location on a map and contact the owner without an agent.',
     button: 'See more',
+    href: '/rent',
   },
   landlords: {
     title: 'Landlords: List your property with ease',
     description:
-      'Reach thousands of verified tenants, manage your offers easily, and enjoy modern tools for property management. Start earning more with less hassle!',
+      'Add photos, price and location, generate a description with AI and accept applications from your dashboard.',
     button: 'Add your property',
+    href: '/landlord/add-listing',
   },
 };
 

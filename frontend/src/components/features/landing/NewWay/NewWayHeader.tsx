@@ -7,7 +7,7 @@ const NewWayHeader = () => {
         The new way to find your new home
       </h2>
       <p className="text-gray-500 text-body-md sm:text-lg max-w-md mx-auto lg:mx-0">
-        Find your dream place to live in with more than 10k+ properties listed.
+        Three steps from the first search to a signed deal.
       </p>
     </div>
   );

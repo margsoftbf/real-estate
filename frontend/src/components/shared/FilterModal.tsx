@@ -4,96 +4,119 @@ import Button from '@/components/ui/Button/Button';
 import EditableInput from '@/components/common/EditableInput';
 import EditableSelect from '@/components/common/EditableSelect';
 import EditableNumberRange from '@/components/common/EditableNumberRange';
-
-interface Filters {
-  minPrice: string;
-  maxPrice: string;
-  city: string;
-
-  minBedrooms: string;
-  maxBedrooms: string;
-  minBathrooms: string;
-  maxBathrooms: string;
-  minArea: string;
-  maxArea: string;
-  minParkingSpaces: string;
-  maxParkingSpaces: string;
-  minYearBuilt: string;
-  maxYearBuilt: string;
-
-  homeType: string;
-  laundry: string;
-  heating: string;
-
-  furnished: boolean | null;
-  petsAllowed: boolean | null;
-  smokingAllowed: boolean | null;
-  balcony: boolean | null;
-  garden: boolean | null;
-  garage: boolean | null;
-  elevator: boolean | null;
-  airConditioning: boolean | null;
-  dishwasher: boolean | null;
-  washerDryer: boolean | null;
-  internet: boolean | null;
-  cable: boolean | null;
-}
+import {
+  HEATING_OPTIONS,
+  HOME_TYPE_OPTIONS,
+  LAUNDRY_OPTIONS,
+} from '@/config/propertyOptions';
+import {
+  BooleanFilter,
+  PropertyModalFilters,
+  toModalFilters,
+} from '@/lib/properties/filters';
+import FilterToggle from './FilterToggle';
 
 interface FilterModalProps {
   isOpen: boolean;
   onClose: () => void;
-  filters: Filters;
-  onApplyFilters: (filters: Record<string, string | boolean | null>) => void;
-  onClearFilters: () => void;
+  filters: PropertyModalFilters;
+  onApplyFilters: (filters: PropertyModalFilters) => void;
 }
 
-const ToggleSwitch = ({
-  label,
-  value,
-  onFilterChange,
-  filterKey,
-}: {
+interface RangeFilter {
   label: string;
-  value: boolean | null;
-  onFilterChange: (key: string, value: boolean | null) => void;
-  filterKey: string;
+  field:
+    | 'Price'
+    | 'Bedrooms'
+    | 'Bathrooms'
+    | 'Area'
+    | 'ParkingSpaces'
+    | 'YearBuilt';
+  placeholder: { min: string; max: string };
+}
+
+interface ToggleFilter {
+  label: string;
+  field: BooleanFilter;
+}
+
+const PRICE_RANGE: RangeFilter = {
+  label: 'Price Range ($)',
+  field: 'Price',
+  placeholder: { min: 'Min Price', max: 'Max Price' },
+};
+
+const ROOM_RANGES: RangeFilter[] = [
+  {
+    label: 'Bedrooms',
+    field: 'Bedrooms',
+    placeholder: { min: 'Min', max: 'Max' },
+  },
+  {
+    label: 'Bathrooms',
+    field: 'Bathrooms',
+    placeholder: { min: 'Min', max: 'Max' },
+  },
+  {
+    label: 'Area (m²)',
+    field: 'Area',
+    placeholder: { min: 'Min Area', max: 'Max Area' },
+  },
+  {
+    label: 'Parking Spaces',
+    field: 'ParkingSpaces',
+    placeholder: { min: 'Min', max: 'Max' },
+  },
+  {
+    label: 'Year Built',
+    field: 'YearBuilt',
+    placeholder: { min: 'From Year', max: 'To Year' },
+  },
+];
+
+const AMENITY_TOGGLES: ToggleFilter[] = [
+  { label: 'Furnished', field: 'furnished' },
+  { label: 'Pets Allowed', field: 'petsAllowed' },
+  { label: 'Smoking Allowed', field: 'smokingAllowed' },
+  { label: 'Balcony', field: 'balcony' },
+  { label: 'Garden', field: 'garden' },
+];
+
+const TOGGLE_SECTIONS: { title: string; toggles: ToggleFilter[] }[] = [
+  {
+    title: 'Building Features',
+    toggles: [
+      { label: 'Garage', field: 'garage' },
+      { label: 'Elevator', field: 'elevator' },
+      { label: 'Air Conditioning', field: 'airConditioning' },
+    ],
+  },
+  {
+    title: 'Appliances',
+    toggles: [
+      { label: 'Dishwasher', field: 'dishwasher' },
+      { label: 'Washer/Dryer', field: 'washerDryer' },
+    ],
+  },
+  {
+    title: 'Utilities',
+    toggles: [
+      { label: 'Internet', field: 'internet' },
+      { label: 'Cable TV', field: 'cable' },
+    ],
+  },
+];
+
+const FilterSection = ({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
 }) => (
-  <div className="flex items-center justify-between">
-    <label className="text-sm font-medium text-gray-700">{label}</label>
-    <div className="flex items-center space-x-2">
-      <button
-        onClick={() =>
-          onFilterChange(filterKey, value === false ? null : false)
-        }
-        className={`px-3 py-1 text-xs rounded-full border transition-colors ${
-          value === false
-            ? 'bg-red-100 text-red-700 border-red-300'
-            : 'bg-gray-100 text-gray-600 border-gray-300 hover:bg-gray-200'
-        }`}
-      >
-        No
-      </button>
-      <button
-        onClick={() => onFilterChange(filterKey, value === true ? null : true)}
-        className={`px-3 py-1 text-xs rounded-full border transition-colors ${
-          value === true
-            ? 'bg-green-100 text-green-700 border-green-300'
-            : 'bg-gray-100 text-gray-600 border-gray-300 hover:bg-gray-200'
-        }`}
-      >
-        Yes
-      </button>
-      <button
-        onClick={() => onFilterChange(filterKey, null)}
-        className={`px-3 py-1 text-xs rounded-full border transition-colors ${
-          value === null
-            ? 'bg-primary-violet text-white border-primary-violet'
-            : 'bg-gray-100 text-gray-600 border-gray-300 hover:bg-gray-200'
-        }`}
-      >
-        Any
-      </button>
-    </div>
+  <div className="space-y-4">
+    <h3 className="text-lg font-medium text-gray-900 border-b pb-2">{title}</h3>
+    {children}
   </div>
 );
 
@@ -103,12 +126,11 @@ const FilterModal = ({
   filters,
   onApplyFilters,
 }: FilterModalProps) => {
-  const [localFilters, setLocalFilters] = useState<Filters>(filters);
+  const [localFilters, setLocalFilters] = useState(filters);
   const previousIsOpenRef = useRef<boolean>(false);
 
   useEffect(() => {
     if (isOpen && !previousIsOpenRef.current) {
-      // Modal just opened - initialize with current filters
       setLocalFilters(filters);
     }
     previousIsOpenRef.current = isOpen;
@@ -116,70 +138,53 @@ const FilterModal = ({
 
   if (!isOpen) return null;
 
-  const handleLocalFilterChange = (key: string, value: string | boolean | null) => {
-    setLocalFilters(prev => ({ ...prev, [key]: value }));
+  const updateFilter = <Key extends keyof PropertyModalFilters>(
+    key: Key,
+    value: PropertyModalFilters[Key]
+  ) => {
+    setLocalFilters((prev) => ({ ...prev, [key]: value }));
   };
 
   const handleApply = () => {
-    onApplyFilters(localFilters as unknown as Record<string, string | boolean | null>);
+    onApplyFilters(localFilters);
     onClose();
   };
 
   const handleClear = () => {
-    const clearedFilters: Filters = {
-      minPrice: '',
-      maxPrice: '',
-      city: '',
-      minBedrooms: '',
-      maxBedrooms: '',
-      minBathrooms: '',
-      maxBathrooms: '',
-      minArea: '',
-      maxArea: '',
-      minParkingSpaces: '',
-      maxParkingSpaces: '',
-      minYearBuilt: '',
-      maxYearBuilt: '',
-      homeType: '',
-      laundry: '',
-      heating: '',
-      furnished: null,
-      petsAllowed: null,
-      smokingAllowed: null,
-      balcony: null,
-      garden: null,
-      garage: null,
-      elevator: null,
-      airConditioning: null,
-      dishwasher: null,
-      washerDryer: null,
-      internet: null,
-      cable: null,
-    };
-    setLocalFilters(clearedFilters);
+    setLocalFilters(toModalFilters({}));
   };
 
-  const homeTypeOptions = [
-    { value: 'house', label: 'House' },
-    { value: 'condo', label: 'Condo' },
-    { value: 'apartment', label: 'Apartment' },
-    { value: 'townhouse', label: 'Townhouse' },
-    { value: 'studio', label: 'Studio' },
-  ];
+  const renderRange = ({ label, field, placeholder }: RangeFilter) => {
+    const minKey = `min${field}` as const;
+    const maxKey = `max${field}` as const;
 
-  const laundryOptions = [
-    { value: 'in-unit', label: 'In Unit' },
-    { value: 'shared', label: 'Shared' },
-    { value: 'none', label: 'None' },
-  ];
+    return (
+      <EditableNumberRange
+        key={field}
+        label={label}
+        minFieldName={minKey}
+        maxFieldName={maxKey}
+        minValue={localFilters[minKey]}
+        maxValue={localFilters[maxKey]}
+        onMinChange={(value) => updateFilter(minKey, value)}
+        onMaxChange={(value) => updateFilter(maxKey, value)}
+        placeholder={placeholder}
+      />
+    );
+  };
 
-  const heatingOptions = [
-    { value: 'central', label: 'Central' },
-    { value: 'electric', label: 'Electric' },
-    { value: 'gas', label: 'Gas' },
-    { value: 'oil', label: 'Oil' },
-    { value: 'none', label: 'None' },
-  ];
+  const renderToggles = (toggles: ToggleFilter[]) => (
+    <div className="space-y-3">
+      {toggles.map(({ label, field }) => (
+        <FilterToggle
+          key={field}
+          label={label}
+          value={localFilters[field]}
+          onChange={(value) => updateFilter(field, value)}
+        />
+      ))}
+    </div>
+  );
 
   return (
     <div className="fixed inset-0 z-[9999] overflow-y-auto">
@@ -204,228 +209,55 @@ const FilterModal = ({
 
           <div className="p-6">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              <div className="space-y-4">
-                <h3 className="text-lg font-medium text-gray-900 border-b pb-2">
-                  Basic Filters
-                </h3>
-
-                <EditableNumberRange
-                  label="Price Range ($)"
-                  minFieldName="minPrice"
-                  maxFieldName="maxPrice"
-                  minValue={localFilters.minPrice}
-                  maxValue={localFilters.maxPrice}
-                  onMinChange={(value) => handleLocalFilterChange('minPrice', value)}
-                  onMaxChange={(value) => handleLocalFilterChange('maxPrice', value)}
-                  placeholder={{ min: 'Min Price', max: 'Max Price' }}
-                />
-
+              <FilterSection title="Basic Filters">
+                {renderRange(PRICE_RANGE)}
                 <EditableInput
                   fieldName="city"
                   label="City"
                   placeholder="Enter city name"
                   type="text"
                   value={localFilters.city}
-                  onChange={(e) => handleLocalFilterChange('city', e.target.value)}
+                  onChange={(e) => updateFilter('city', e.target.value)}
                 />
-
                 <EditableSelect
                   fieldName="homeType"
                   label="Home Type"
                   placeholder="Any"
-                  options={homeTypeOptions}
+                  options={HOME_TYPE_OPTIONS}
                   value={localFilters.homeType}
-                  onChange={(e) => handleLocalFilterChange('homeType', e.target.value)}
+                  onChange={(e) => updateFilter('homeType', e.target.value)}
                 />
-              </div>
+              </FilterSection>
 
-              <div className="space-y-4">
-                <h3 className="text-lg font-medium text-gray-900 border-b pb-2">
-                  Rooms & Space
-                </h3>
+              <FilterSection title="Rooms & Space">
+                {ROOM_RANGES.map(renderRange)}
+              </FilterSection>
 
-                <EditableNumberRange
-                  label="Bedrooms"
-                  minFieldName="minBedrooms"
-                  maxFieldName="maxBedrooms"
-                  minValue={localFilters.minBedrooms}
-                  maxValue={localFilters.maxBedrooms}
-                  onMinChange={(value) => handleLocalFilterChange('minBedrooms', value)}
-                  onMaxChange={(value) => handleLocalFilterChange('maxBedrooms', value)}
-                  placeholder={{ min: 'Min', max: 'Max' }}
-                />
-
-                <EditableNumberRange
-                  label="Bathrooms"
-                  minFieldName="minBathrooms"
-                  maxFieldName="maxBathrooms"
-                  minValue={localFilters.minBathrooms}
-                  maxValue={localFilters.maxBathrooms}
-                  onMinChange={(value) => handleLocalFilterChange('minBathrooms', value)}
-                  onMaxChange={(value) => handleLocalFilterChange('maxBathrooms', value)}
-                  placeholder={{ min: 'Min', max: 'Max' }}
-                />
-
-                <EditableNumberRange
-                  label="Area (m²)"
-                  minFieldName="minArea"
-                  maxFieldName="maxArea"
-                  minValue={localFilters.minArea}
-                  maxValue={localFilters.maxArea}
-                  onMinChange={(value) => handleLocalFilterChange('minArea', value)}
-                  onMaxChange={(value) => handleLocalFilterChange('maxArea', value)}
-                  placeholder={{ min: 'Min Area', max: 'Max Area' }}
-                />
-
-                <EditableNumberRange
-                  label="Parking Spaces"
-                  minFieldName="minParkingSpaces"
-                  maxFieldName="maxParkingSpaces"
-                  minValue={localFilters.minParkingSpaces}
-                  maxValue={localFilters.maxParkingSpaces}
-                  onMinChange={(value) =>
-                    handleLocalFilterChange('minParkingSpaces', value)
-                  }
-                  onMaxChange={(value) =>
-                    handleLocalFilterChange('maxParkingSpaces', value)
-                  }
-                  placeholder={{ min: 'Min', max: 'Max' }}
-                />
-
-                <EditableNumberRange
-                  label="Year Built"
-                  minFieldName="minYearBuilt"
-                  maxFieldName="maxYearBuilt"
-                  minValue={localFilters.minYearBuilt}
-                  maxValue={localFilters.maxYearBuilt}
-                  onMinChange={(value) => handleLocalFilterChange('minYearBuilt', value)}
-                  onMaxChange={(value) => handleLocalFilterChange('maxYearBuilt', value)}
-                  placeholder={{ min: 'From Year', max: 'To Year' }}
-                />
-              </div>
-
-              <div className="space-y-4">
-                <h3 className="text-lg font-medium text-gray-900 border-b pb-2">
-                  Amenities & Features
-                </h3>
-
+              <FilterSection title="Amenities & Features">
                 <EditableSelect
                   fieldName="laundry"
                   label="Laundry"
                   placeholder="Any"
-                  options={laundryOptions}
+                  options={LAUNDRY_OPTIONS}
                   value={localFilters.laundry}
-                  onChange={(e) => handleLocalFilterChange('laundry', e.target.value)}
+                  onChange={(e) => updateFilter('laundry', e.target.value)}
                 />
-
                 <EditableSelect
                   fieldName="heating"
                   label="Heating"
                   placeholder="Any"
-                  options={heatingOptions}
+                  options={HEATING_OPTIONS}
                   value={localFilters.heating}
-                  onChange={(e) => handleLocalFilterChange('heating', e.target.value)}
+                  onChange={(e) => updateFilter('heating', e.target.value)}
                 />
+                {renderToggles(AMENITY_TOGGLES)}
+              </FilterSection>
 
-                <div className="space-y-3">
-                  <ToggleSwitch
-                    label="Furnished"
-                    value={localFilters.furnished}
-                    onFilterChange={handleLocalFilterChange}
-                    filterKey="furnished"
-                  />
-                  <ToggleSwitch
-                    label="Pets Allowed"
-                    value={localFilters.petsAllowed}
-                    onFilterChange={handleLocalFilterChange}
-                    filterKey="petsAllowed"
-                  />
-                  <ToggleSwitch
-                    label="Smoking Allowed"
-                    value={localFilters.smokingAllowed}
-                    onFilterChange={handleLocalFilterChange}
-                    filterKey="smokingAllowed"
-                  />
-                  <ToggleSwitch
-                    label="Balcony"
-                    value={localFilters.balcony}
-                    onFilterChange={handleLocalFilterChange}
-                    filterKey="balcony"
-                  />
-                  <ToggleSwitch
-                    label="Garden"
-                    value={localFilters.garden}
-                    onFilterChange={handleLocalFilterChange}
-                    filterKey="garden"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-4">
-                <h3 className="text-lg font-medium text-gray-900 border-b pb-2">
-                  Building Features
-                </h3>
-                <div className="space-y-3">
-                  <ToggleSwitch
-                    label="Garage"
-                    value={localFilters.garage}
-                    onFilterChange={handleLocalFilterChange}
-                    filterKey="garage"
-                  />
-                  <ToggleSwitch
-                    label="Elevator"
-                    value={localFilters.elevator}
-                    onFilterChange={handleLocalFilterChange}
-                    filterKey="elevator"
-                  />
-                  <ToggleSwitch
-                    label="Air Conditioning"
-                    value={localFilters.airConditioning}
-                    onFilterChange={handleLocalFilterChange}
-                    filterKey="airConditioning"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-4">
-                <h3 className="text-lg font-medium text-gray-900 border-b pb-2">
-                  Appliances
-                </h3>
-                <div className="space-y-3">
-                  <ToggleSwitch
-                    label="Dishwasher"
-                    value={localFilters.dishwasher}
-                    onFilterChange={handleLocalFilterChange}
-                    filterKey="dishwasher"
-                  />
-                  <ToggleSwitch
-                    label="Washer/Dryer"
-                    value={localFilters.washerDryer}
-                    onFilterChange={handleLocalFilterChange}
-                    filterKey="washerDryer"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-4">
-                <h3 className="text-lg font-medium text-gray-900 border-b pb-2">
-                  Utilities
-                </h3>
-                <div className="space-y-3">
-                  <ToggleSwitch
-                    label="Internet"
-                    value={localFilters.internet}
-                    onFilterChange={handleLocalFilterChange}
-                    filterKey="internet"
-                  />
-                  <ToggleSwitch
-                    label="Cable TV"
-                    value={localFilters.cable}
-                    onFilterChange={handleLocalFilterChange}
-                    filterKey="cable"
-                  />
-                </div>
-              </div>
+              {TOGGLE_SECTIONS.map(({ title, toggles }) => (
+                <FilterSection key={title} title={title}>
+                  {renderToggles(toggles)}
+                </FilterSection>
+              ))}
             </div>
           </div>
 

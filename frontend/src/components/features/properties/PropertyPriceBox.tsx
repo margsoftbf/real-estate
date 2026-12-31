@@ -1,6 +1,7 @@
 import React from 'react';
 import { PropertyPublicDto } from '@/types/properties';
 import { BedOutline, BathOutline, AreaIcon } from '@/assets/icons';
+import { formatPrice } from '@/utils/formatPrice';
 
 interface PropertyPriceBoxProps {
   property: PropertyPublicDto;
@@ -21,7 +22,7 @@ const PropertyPriceBox = ({ property }: PropertyPriceBoxProps) => {
     <div className="bg-gray-50 border-2 border-purple-200 rounded-lg p-3 mb-6">
       <div className="flex items-center justify-between mb-4">
         <div className="text-2xl font-bold text-primary-violet-dark">
-          ${Math.floor(property.price).toLocaleString()}
+          {formatPrice(property.price)}
           {property.type === 'rent' && (
             <span className="text-body-sm font-medium text-gray-600">
               /month
@@ -60,7 +61,7 @@ const PropertyPriceBox = ({ property }: PropertyPriceBoxProps) => {
           .filter((feature) => feature.value)
           .map(({ key, value, icon: Icon, label, unit }) => (
             <div key={key} className="flex flex-col items-center gap-2">
-              <div className="text-sm text-primary-black/50 font-jakarta font-semibold">
+              <div className="text-sm text-primary-black/60 font-semibold">
                 {label}
               </div>
               <div className="flex gap-2 items-center justify-center">

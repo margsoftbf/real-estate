@@ -1,5 +1,5 @@
 import React from 'react';
-import Image from 'next/image';
+import PropertyImage from '@/components/shared/PropertyImage';
 import { PropertyPublicDto } from '@/types/properties';
 import { ImageOutline } from '@/assets/icons';
 import Button from '@/components/ui/Button/Button';
@@ -22,7 +22,9 @@ const PropertyPhotos = ({
         <div className="h-64 md:h-80 bg-gray-100 rounded-lg flex flex-col items-center justify-center border-2 border-dashed border-gray-300">
           <ImageOutline className="w-16 h-16 text-gray-400 mb-3" />
           <span className="text-gray-500 font-medium">No photos available</span>
-          <span className="text-gray-400 text-sm">Property images will be displayed here</span>
+          <span className="text-gray-500 text-sm">
+            Property images will be displayed here
+          </span>
         </div>
       </div>
     );
@@ -35,7 +37,7 @@ const PropertyPhotos = ({
         className="h-64 md:h-80 rounded-lg overflow-hidden cursor-pointer hover:opacity-90 transition-opacity border border-gray-200 relative group"
         onClick={() => onOpenPhotoModal(0)}
       >
-        <Image
+        <PropertyImage
           src={photos[0]}
           alt={property.title || 'Property image'}
           fill

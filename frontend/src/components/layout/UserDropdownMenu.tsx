@@ -1,6 +1,6 @@
 import React, { useRef, useEffect } from 'react';
 import Link from 'next/link';
-import { HelpOutline, LogoutOutline, UserOutline } from '@/assets/icons';
+import { LogoutOutline, UserOutline } from '@/assets/icons';
 import { useLogout } from '@/hooks/auth/useUser';
 
 const userMenuItems = [
@@ -8,11 +8,6 @@ const userMenuItems = [
     title: 'My Profile',
     url: '/settings',
     icon: <UserOutline className="w-4 h-4 " />,
-  },
-  {
-    title: 'Help',
-    url: '/help',
-    icon: <HelpOutline className="w-4 h-4" />,
   },
   {
     title: 'Logout',

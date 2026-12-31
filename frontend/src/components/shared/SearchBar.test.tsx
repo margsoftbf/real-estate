@@ -26,49 +26,48 @@ describe('SearchBar', () => {
   it('allows typing in mobile input without calling onChange immediately', () => {
     const onChange = vi.fn();
     render(<SearchBar {...defaultProps} onChange={onChange} />);
-    
+
     const inputs = screen.getAllByRole('textbox');
     fireEvent.change(inputs[0], { target: { value: 'new value' } });
-    
+
     expect(onChange).not.toHaveBeenCalled();
   });
 
   it('calls onSubmit when form is submitted', () => {
     const onSubmit = vi.fn();
     render(<SearchBar {...defaultProps} onSubmit={onSubmit} />);
-    
+
     const inputs = screen.getAllByRole('textbox');
     const form = inputs[0].closest('form');
     fireEvent.submit(form!);
-    
+
     expect(onSubmit).toHaveBeenCalled();
   });
 
   it('calls onSubmit when search button is clicked', () => {
-    const onSubmit = vi.fn();
+    const onSubmit = vi.fn((e: React.FormEvent) => e.preventDefault());
     render(<SearchBar {...defaultProps} onSubmit={onSubmit} />);
-    
-    const inputs = screen.getAllByRole('textbox');
-    const form = inputs[0].closest('form');
-    fireEvent.submit(form!);
-    
+
+    const [button] = screen.getAllByRole('button', { name: /search/i });
+    fireEvent.click(button);
+
     expect(onSubmit).toHaveBeenCalled();
   });
 
   it('shows filters button when onFiltersClick is provided', () => {
     const onFiltersClick = vi.fn();
     render(<SearchBar {...defaultProps} onFiltersClick={onFiltersClick} />);
-    
+
     expect(screen.getByText('Filters')).toBeInTheDocument();
   });
 
   it('calls onFiltersClick when filters button is clicked', () => {
     const onFiltersClick = vi.fn();
     render(<SearchBar {...defaultProps} onFiltersClick={onFiltersClick} />);
-    
+
     const filtersButton = screen.getByText('Filters');
     fireEvent.click(filtersButton);
-    
+
     expect(onFiltersClick).toHaveBeenCalled();
   });
 
@@ -76,7 +75,7 @@ describe('SearchBar', () => {
     const { container } = render(
       <SearchBar {...defaultProps} className="custom-class" />
     );
-    
+
     expect(container.firstChild).toHaveClass('custom-class');
   });
 });

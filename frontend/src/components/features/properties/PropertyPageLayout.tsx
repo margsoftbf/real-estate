@@ -1,6 +1,6 @@
 import { PropertyPublicDto } from '@/types/properties';
-import LoadingState from '@/components/shared/LoadingState';
 import PhotoModal from '@/components/shared/PhotoModal';
+import SavePropertyButton from '@/components/shared/Property/SavePropertyButton';
 import PropertyHeader from '@/components/features/properties/PropertyHeader';
 import PropertyActions from '@/components/features/properties/PropertyActions';
 import PropertyPhotos from '@/components/features/properties/PropertyPhotos';
@@ -9,95 +9,58 @@ import PropertyFeatures from '@/components/features/properties/PropertyFeatures'
 import PropertyOwner from '@/components/features/properties/PropertyOwner';
 import PropertyLocation from '@/components/features/properties/PropertyLocation';
 import SimilarProperties from '@/components/features/properties/SimilarProperties';
-import PropertyRequest from '@/components/features/properties/PropertyRequest';
+import ApplicationForm from '@/components/features/applications/ApplicationForm';
+import InquiryForm from '@/components/features/inquiries/InquiryForm';
 import BackToResultsButton from '@/components/features/properties/BackToResultsButton';
 import PropertyDescription from '@/components/features/properties/PropertyDescription';
 import PropertyPriceHistory from '@/components/features/properties/PropertyPriceHistory';
+import { usePropertyPage } from '@/hooks/properties/usePropertyPage';
 
 interface PropertyPageLayoutProps {
-  property: PropertyPublicDto | null;
-  isLoading: boolean;
-  error?: string;
-  similarProperties: PropertyPublicDto[];
-  isPhotoModalOpen: boolean;
-  photoModalIndex: number;
-  onBackToResults: () => void;
-  onOpenPhotoModal: (index?: number) => void;
-  onClosePhotoModal: () => void;
+  property: PropertyPublicDto;
 }
 
 export default function PropertyPageLayout({
   property,
-  isLoading,
-  error,
-  similarProperties,
-  isPhotoModalOpen,
-  photoModalIndex,
-  onBackToResults,
-  onOpenPhotoModal,
-  onClosePhotoModal,
 }: PropertyPageLayoutProps) {
-  if (error) {
-    return (
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        <div className="text-center">
-          <h1 className="text-2xl font-bold text-red-600 mb-4">Error</h1>
-          <p className="text-gray-600">{error}</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (isLoading || !property) {
-    return <LoadingState className="flex justify-center items-center py-20" />;
-  }
+  const {
+    similarProperties,
+    isPhotoModalOpen,
+    photoModalIndex,
+    handleBackToResults,
+    openPhotoModal,
+    closePhotoModal,
+  } = usePropertyPage(property);
 
   return (
     <>
       <div className="lg:hidden bg-white border-b border-gray-100 sticky top-0 left-0 z-10">
-        <BackToResultsButton onClick={onBackToResults} isMobile />
+        <BackToResultsButton onClick={handleBackToResults} isMobile />
       </div>
 
-      <BackToResultsButton onClick={onBackToResults} />
+      <BackToResultsButton onClick={handleBackToResults} />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="block lg:hidden">
+        <div className="lg:flex lg:justify-between lg:items-center lg:mb-4">
           <PropertyHeader property={property} />
-          <PropertyActions />
+          <div className="flex items-center gap-2 mb-4 lg:mb-0">
+            <PropertyActions />
+            <SavePropertyButton property={property} />
+          </div>
         </div>
 
-        <div className="hidden lg:flex justify-between items-center mb-4">
-          <PropertyHeader property={property} />
-          <PropertyActions />
-        </div>
-
-        <div className="block lg:hidden">
-          <PropertyPhotos
-            property={property}
-            onOpenPhotoModal={onOpenPhotoModal}
-          />
-          <PropertyPriceBox property={property} />
-          <PropertyDescription description={property.description} />
-          <PropertyOwner property={property} />
-          <PropertyRequest />
-          <PropertyFeatures property={property} />
-          <PropertyPriceHistory
-            price={property.price}
-            type={property.type}
-            createdAt={property.createdAt}
-            priceHistory={property.priceHistory}
-          />
-          <PropertyLocation property={property} />
-        </div>
-
-        <div className="hidden lg:block">
-          <div className="grid grid-cols-12 gap-8">
-            <div className="col-span-8">
+        <div className="flex flex-col lg:grid lg:grid-cols-12 lg:gap-8">
+          <div className="contents lg:block lg:col-span-8">
+            <div className="order-1">
               <PropertyPhotos
                 property={property}
-                onOpenPhotoModal={onOpenPhotoModal}
+                onOpenPhotoModal={openPhotoModal}
               />
+            </div>
+            <div className="order-3">
               <PropertyDescription description={property.description} />
+            </div>
+            <div className="order-5">
               <PropertyFeatures property={property} />
               <PropertyPriceHistory
                 price={property.price}
@@ -107,11 +70,16 @@ export default function PropertyPageLayout({
               />
               <PropertyLocation property={property} />
             </div>
+          </div>
 
-            <div className="col-span-4 space-y-6">
+          <div className="contents lg:block lg:col-span-4">
+            <div className="order-2">
               <PropertyPriceBox property={property} />
+            </div>
+            <div className="order-4">
               <PropertyOwner property={property} />
-              <PropertyRequest />
+              <InquiryForm property={property} />
+              <ApplicationForm property={property} />
             </div>
           </div>
         </div>
@@ -122,10 +90,10 @@ export default function PropertyPageLayout({
         />
       </div>
 
-      {property && property.photos && (
+      {property.photos && (
         <PhotoModal
           isOpen={isPhotoModalOpen}
-          onClose={onClosePhotoModal}
+          onClose={closePhotoModal}
           photos={property.photos}
           initialIndex={photoModalIndex}
           propertyTitle={property.title || 'Property'}

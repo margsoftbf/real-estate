@@ -8,9 +8,8 @@ const CustomerOfferHeader = () => {
         and <span className="text-primary-violet">landlords.</span>
       </p>
       <p className="mt-6 text-body-md px-6 lg:px-0  text-white opacity-70 lg:text-lg lg:w-1/2 lg:max-w-md lg:mt-0">
-        Whether it’s selling your current home, getting financing, or buying a
-        new home, we make it easy and efficient. The best part? you’ll save a
-        bunch of money and time with our services.
+        Owners publish and manage listings, tenants search and apply. Both sides
+        see the same status.
       </p>
     </div>
   );

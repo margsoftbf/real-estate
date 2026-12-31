@@ -11,8 +11,8 @@ export default function Document() {
           href="/home-favicon.png"
         />
         <link rel="manifest" href="/site.webmanifest" />
-        <meta name="theme-color" content="#7065f0" />
-        <meta name="msapplication-TileColor" content="#7065f0" />
+        <meta name="theme-color" content="#665bec" />
+        <meta name="msapplication-TileColor" content="#665bec" />
 
         <link
           rel="preload"

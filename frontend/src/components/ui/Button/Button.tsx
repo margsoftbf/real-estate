@@ -18,68 +18,36 @@ const Button = ({
   ref,
   ...props
 }: ButtonProps) => {
-    const baseClasses =
-      'inline-flex items-center justify-center rounded-md transition-all duration-300 focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer font-jakarta';
+  const baseClasses =
+    'inline-flex items-center justify-center rounded-md transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-violet focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer';
 
-    const variants = {
-      primary:
-        'text-white border-2 border-primary-violet-dark hover:border-primary-violet-dark hover:brightness-120',
-      outline:
-        'bg-transparent border-1 hover:border-[#7065f0] hover:text-[#7065f0] hover:bg-[#7065f020]',
-      white:
-        'bg-white text-primary-violet-dark border-1 hover:border-primary-violet-dark hover:text-primary-violet-dark hover:bg-primary-violet-dark/10',
-      gray: 'bg-purple-50 text-primary-violet-dark border-1 hover:border-purple-300 hover:text-primary-violet-dark hover:bg-primary-violet-dark/10',
-      secondary:
-        'bg-secondary-violet text-white border-1 hover:border-secondary-violet hover:text-secondary-violet hover:bg-secondary-violet/10',
-    };
+  const variants = {
+    primary:
+      'bg-primary-violet-dark text-white border-2 border-primary-violet-dark hover:brightness-120',
+    outline:
+      'bg-transparent text-primary-violet-dark border-1 border-purple-300 hover:border-primary-violet hover:bg-primary-violet/10',
+    white:
+      'bg-white text-primary-violet-dark border-1 border-purple-300 hover:border-primary-violet-dark hover:bg-primary-violet-dark/10',
+    gray: 'bg-purple-50 text-primary-violet-dark border-1 border-purple-300 hover:bg-primary-violet-dark/10',
+    secondary:
+      'bg-secondary-violet text-white border-1 hover:border-secondary-violet hover:text-secondary-violet hover:bg-secondary-violet/10',
+  };
 
-    const sizes = {
-      sm: 'px-4 py-1.5 text-body-sm-bold',
-      md: 'px-4 py-2 text-body-sm-bold',
-      lg: 'px-6 py-3 text-body-md-bold',
-    };
+  const sizes = {
+    sm: 'px-4 py-1.5 text-body-sm-bold',
+    md: 'px-4 py-2 text-body-sm-bold',
+    lg: 'px-6 py-3 text-body-md-bold',
+  };
 
-    const primaryStyles =
-      variant === 'primary'
-        ? {
-            backgroundColor: 'var(--color-primary-violet-dark)',
-            borderColor: 'var(--color-primary-violet-dark)',
-            color: 'white',
-          }
-        : {};
-
-    const outlineStyles =
-      variant === 'outline'
-        ? {
-            color: 'var(--color-primary-violet-dark)',
-            borderColor: 'var(--color-purple-300)',
-          }
-        : {};
-
-    const grayStyles =
-      variant === 'gray'
-        ? {
-            backgroundColor: 'var(--color-purple-50)',
-            color: 'var(--color-primary-violet-dark)',
-            borderColor: 'var(--color-purple-300)',
-          }
-        : {};
-
-    return (
-      <button
-        className={cn(baseClasses, variants[variant], sizes[size], className)}
-        style={{
-          ...primaryStyles,
-          ...outlineStyles,
-          ...grayStyles,
-        }}
-        ref={ref}
-        {...props}
-      >
-        {children}
-      </button>
-    );
+  return (
+    <button
+      className={cn(baseClasses, variants[variant], sizes[size], className)}
+      ref={ref}
+      {...props}
+    >
+      {children}
+    </button>
+  );
 };
-
 
 export default Button;

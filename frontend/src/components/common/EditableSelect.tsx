@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { ChevronDown, Check } from 'lucide-react';
 
 interface EditableSelectOption {
@@ -27,6 +27,10 @@ const EditableSelect: React.FC<EditableSelectProps> = ({
   className = '',
   error,
 }) => {
+  const buttonId = useId();
+  const labelId = `${buttonId}-label`;
+  const valueId = `${buttonId}-value`;
+  const errorId = `${buttonId}-error`;
   const [isOpen, setIsOpen] = useState(false);
   const [selectedValue, setSelectedValue] = useState(value);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -41,12 +45,24 @@ const EditableSelect: React.FC<EditableSelectProps> = ({
     setSelectedValue(value);
   }, [value]);
 
+  const handleBlur = (event: React.FocusEvent) => {
+    if (!event.currentTarget.contains(event.relatedTarget)) {
+      setIsOpen(false);
+    }
+  };
+
+  const handleKeyDown = (event: React.KeyboardEvent) => {
+    if (event.key !== 'Escape' || !isOpen) return;
+
+    event.nativeEvent.stopPropagation();
+    setIsOpen(false);
+    buttonRef.current?.focus();
+  };
+
+  // Safari does not focus a clicked button, so a click outside may cause no blur.
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (
-        dropdownRef.current &&
-        !dropdownRef.current.contains(event.target as Node)
-      ) {
+      if (!dropdownRef.current?.contains(event.target as Node)) {
         setIsOpen(false);
       }
     };
@@ -55,9 +71,12 @@ const EditableSelect: React.FC<EditableSelectProps> = ({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  const keepFieldFocused = (event: React.MouseEvent) => event.preventDefault();
+
   const handleSelect = (optionValue: string) => {
     setSelectedValue(optionValue);
     setIsOpen(false);
+    buttonRef.current?.focus();
 
     if (onChange) {
       const syntheticEvent = {
@@ -71,9 +90,12 @@ const EditableSelect: React.FC<EditableSelectProps> = ({
     <div
       className={`flex flex-col gap-1 relative ${className}`}
       ref={dropdownRef}
+      onKeyDown={handleKeyDown}
+      onBlur={handleBlur}
     >
       <label
-        htmlFor={fieldName}
+        id={labelId}
+        htmlFor={buttonId}
         className="block text-body-sm-medium text-primary-black"
       >
         {label}
@@ -88,16 +110,20 @@ const EditableSelect: React.FC<EditableSelectProps> = ({
           rounded-md focus:ring-1 focus:outline-none text-body-md focus:bg-white text-left
           flex items-center justify-between transition-colors duration-200
           ${selectedValue ? 'bg-white' : ''}
-          ${error 
-            ? 'border-red-500 focus:ring-red-500 focus:border-red-500' 
-            : 'border-purple-300 focus:ring-primary-violet focus:border-primary-violet'
+          ${
+            error
+              ? 'border-red-500 focus:ring-red-500 focus:border-red-500'
+              : 'border-purple-300 focus:ring-primary-violet focus:border-primary-violet'
           }
         `}
         data-error={!!error}
-        aria-haspopup="listbox"
+        id={buttonId}
+        aria-labelledby={`${labelId} ${valueId}`}
+        aria-describedby={error ? errorId : undefined}
         aria-expanded={isOpen}
       >
         <span
+          id={valueId}
           className={
             selectedValue ? 'text-primary-black' : 'text-primary-black/50'
           }
@@ -112,7 +138,10 @@ const EditableSelect: React.FC<EditableSelectProps> = ({
       </button>
 
       {isOpen && (
-        <div className="absolute top-full left-0 right-0 z-50 mt-1 bg-white border border-purple-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
+        <div
+          onMouseDown={keepFieldFocused}
+          className="absolute top-full left-0 right-0 z-50 mt-1 bg-white border border-purple-300 rounded-lg shadow-lg max-h-60 overflow-y-auto"
+        >
           {options.length === 0 ? (
             <div className="py-3 px-4 text-body-sm text-gray-500">
               No options available
@@ -154,25 +183,10 @@ const EditableSelect: React.FC<EditableSelectProps> = ({
         </div>
       )}
 
-      <select
-        id={fieldName}
-        name={fieldName}
-        value={selectedValue}
-        onChange={() => {}}
-        className="sr-only"
-        tabIndex={-1}
-        aria-hidden="true"
-      >
-        <option value="">{placeholder}</option>
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-      
       {error && (
-        <span className="text-sm text-red-600 mt-1">{error}</span>
+        <span id={errorId} className="text-sm text-red-600 mt-1">
+          {error}
+        </span>
       )}
     </div>
   );

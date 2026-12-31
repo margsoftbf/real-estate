@@ -5,8 +5,8 @@ interface LoadingStateProps {
   className?: string;
 }
 
-const LoadingState: React.FC<LoadingStateProps> = ({ 
-  className = "flex items-center justify-center py-12"
+const LoadingState: React.FC<LoadingStateProps> = ({
+  className = 'flex items-center justify-center py-12',
 }) => {
   return (
     <div className={className}>
