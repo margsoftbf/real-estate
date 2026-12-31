@@ -14,15 +14,21 @@ const AuthMessage = ({
   return (
     <>
       {successMessage && (
-        <div className="mt-4 p-3 bg-green-50 border border-green-200 rounded-md">
-          <p className="text-sm text-green-600">{successMessage}</p>
+        <div
+          role="status"
+          className="mt-4 p-3 bg-green-50 border border-green-200 rounded-md"
+        >
+          <p className="text-sm text-green-700">{successMessage}</p>
         </div>
       )}
 
       {isError && (
-        <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-md">
-          <p className="text-sm text-red-600">
-            {errorMessage || 'Login failed. Please try again.'}
+        <div
+          role="alert"
+          className="mt-4 p-3 bg-red-50 border border-red-200 rounded-md"
+        >
+          <p className="text-sm text-red-700">
+            {errorMessage || 'Something went wrong. Please try again.'}
           </p>
         </div>
       )}

@@ -1,7 +1,9 @@
 import { useMutation } from '@tanstack/react-query';
 import { useRouter } from 'next/router';
 import { signIn, SignInResponse } from 'next-auth/react';
+import { useToast } from '@/contexts/ToastContext';
 import type { LoginRequest } from '@/types/api';
+import { getSafeReturnPath } from '@/utils/returnPath';
 
 interface LoginError extends Error {
   message: string;
@@ -9,6 +11,7 @@ interface LoginError extends Error {
 
 export const useLogin = () => {
   const router = useRouter();
+  const { showSuccess } = useToast();
 
   return useMutation<SignInResponse, LoginError, LoginRequest>({
     mutationFn: async (credentials: LoginRequest) => {
@@ -40,11 +43,10 @@ export const useLogin = () => {
       return result;
     },
     onSuccess: () => {
-      const returnTo = router.query.returnTo as string;
-      router.push(returnTo || '/dashboard');
-    },
-    onError: () => {
-      // Error handled by setError state
+      showSuccess('Signed in successfully.');
+      router.push(
+        getSafeReturnPath(router.query.returnTo ?? router.query.callbackUrl)
+      );
     },
   });
 };

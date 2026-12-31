@@ -1,11 +1,11 @@
 import type { AppProps } from 'next/app';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { SessionProvider } from 'next-auth/react';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import '@/styles/globals.css';
 import Head from 'next/head';
+import { SessionQueryProvider } from '@/contexts/SessionQueryProvider';
 import { ToastProvider } from '@/contexts/ToastContext';
 import ToastContainer from '@/components/ui/Toast/ToastContainer';
 import { PageLoading } from '@/components/ui/Loading';
@@ -16,32 +16,12 @@ export default function App({
 }: AppProps) {
   const router = useRouter();
   const [isPageLoading, setIsPageLoading] = useState(false);
-  
-  const [queryClient] = useState(
-    () =>
-      new QueryClient({
-        defaultOptions: {
-          queries: {
-            retry: (failureCount, error) => {
-              if (
-                error &&
-                typeof error === 'object' &&
-                'code' in error &&
-                error.code === 401
-              ) {
-                return false;
-              }
-              return failureCount < 3;
-            },
-            staleTime: 5 * 60 * 1000,
-            refetchOnWindowFocus: false,
-          },
-        },
-      })
-  );
 
   useEffect(() => {
-    const handleRouteChangeStart = () => setIsPageLoading(true);
+    const handleRouteChangeStart = (
+      _url: string,
+      { shallow }: { shallow: boolean }
+    ) => setIsPageLoading(!shallow);
     const handleRouteChangeComplete = () => setIsPageLoading(false);
     const handleRouteChangeError = () => setIsPageLoading(false);
 
@@ -62,7 +42,7 @@ export default function App({
         <title>RentSmart - Find Your Perfect Property</title>
         <meta
           name="description"
-          content="Discover your dream home with RentSmart. Browse thousands of properties for rent and sale. Professional real estate platform with advanced search and virtual tours."
+          content="Homes for rent and sale. Filter by price, city and features, then apply to the owner online."
         />
         <meta
           name="keywords"
@@ -84,17 +64,22 @@ export default function App({
       </Head>
 
       <SessionProvider session={session}>
-        <QueryClientProvider client={queryClient}>
-          <ToastProvider>
-            {isPageLoading ? (
-              <PageLoading />
-            ) : (
-              <Component {...pageProps} />
+        <ToastProvider>
+          <SessionQueryProvider>
+            <Component {...pageProps} />
+            {isPageLoading && (
+              <div
+                role="status"
+                aria-label="Loading page"
+                className="fixed inset-0 z-[9999] bg-white/80"
+              >
+                <PageLoading />
+              </div>
             )}
-            <ToastContainer />
             <ReactQueryDevtools initialIsOpen={false} />
-          </ToastProvider>
-        </QueryClientProvider>
+          </SessionQueryProvider>
+          <ToastContainer />
+        </ToastProvider>
       </SessionProvider>
     </>
   );

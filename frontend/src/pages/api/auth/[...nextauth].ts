@@ -1,8 +1,9 @@
 import NextAuth, { NextAuthOptions } from 'next-auth';
 import CredentialsProvider from 'next-auth/providers/credentials';
 import type { LoginRequest, LoginResponse } from '@/types/api';
+import { API_BASE_URL } from '@/config/apiUrl';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+const SESSION_MAX_AGE_SECONDS = 24 * 60 * 60;
 
 export const authOptions: NextAuthOptions = {
   providers: [
@@ -32,7 +33,6 @@ export const authOptions: NextAuthOptions = {
           });
 
           if (!response.ok) {
-            await response.text();
             return null;
           }
 
@@ -85,7 +85,7 @@ export const authOptions: NextAuthOptions = {
   },
   session: {
     strategy: 'jwt',
-    maxAge: 24 * 60 * 60, // 24 hours
+    maxAge: SESSION_MAX_AGE_SECONDS,
   },
   secret: process.env.NEXTAUTH_SECRET,
 };
